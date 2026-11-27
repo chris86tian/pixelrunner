@@ -6,7 +6,9 @@
     G.NSRUN = R;
     var LANES = W.LANES;
     var GRAV = 37, JUMP = 15.2, SLIDE_T = 0.72, H_STAND = 2.3, H_SLIDE = 1.0;   // Sprunghöhe ≈ 3,1
-    var ZONE_LEN = 450;                 // Wiese ↔ Mine alle 450 m
+    var ZONE_LEN = 450;                 // Reise: Wiese → Mine → Nebelwald → Drachenschlucht, je 450 m, dann von vorn
+    var LOOP_LEN = ZONE_LEN * 4;
+    R.ZONE_LEN = ZONE_LEN; R.LOOP_LEN = LOOP_LEN;
     var obs = [], powers = [], coins = [];
     var cb = {};
     var nextRow = 0, nextPower = 0;
@@ -14,7 +16,8 @@
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
     function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-    function zoneOf(d) { return Math.floor(Math.max(0, d) / ZONE_LEN) % 2; }
+    function zoneOf(d) { return Math.floor(Math.max(0, d) / ZONE_LEN) % 4; }
+    function themeOf(zi) { return zi < 2 ? 'bonbon' : 'never'; }
     R.zoneOf = zoneOf;
 
     function clear() {
@@ -37,7 +40,7 @@
         R.stats = { jumps: 0, slides: 0, magnetCoins: 0, balloons: 0, shieldSaves: 0, stumbles: 0, powers: 0, passed: {}, mine: 0 };
         R.deadT = 0; R.invuln = 0; R.prevLane = 1;
         W.resetZone(); W.dragonOn(false);
-        R.stats.world = W.theme;
+        R.stats.zones = 1; R.stats.loops = 0; R.loop = 0;
         W.player.root.position.set(0, 0, 0);
         W.player.body.rotation.set(0, 0, 0);
         W.camMode('run');
@@ -65,9 +68,9 @@
 
     /* ---------- Erzeugen ---------- */
     var LEN = { wall: 0.9, bar: 0.45, lava: 2.4, boulder: 1.3, brumm: 1.6, bat: 0.6, fire: 2.2 };
-    function addObstacle(type, lane, z, len) {
+    function addObstacle(type, lane, z, len, th) {
         len = len || LEN[type] || 2.6;
-        var g = W.getObstacle(type, (type === 'tower' || type === 'cart') ? len : 0);
+        var g = W.getObstacle(type, (type === 'tower' || type === 'cart') ? len : 0, th || themeOf(zoneOf(R.dist - z)));
         var o = { type: type, lane: lane, x: LANES[lane], z: z - len / 2, len: len, g: g, gone: false, passed: false, vz: 0, hop: 0, hopT: rnd(0.3, 0.9), hopFrom: lane };
         if (type === 'boulder') o.vz = 7;                 // rollt dir entgegen
         if (type === 'fire') {                            // Feuerkugel startet am Drachenmaul
@@ -81,17 +84,23 @@
         return len;
     }
     function addCoinLine(lane, z, n, y) { for (var i = 0; i < n; i++) coins.push({ x: LANES[lane], y: y || 1.0, z: z - i * 2.2, on: true }); }
+    /* Gold-Spur in der Luft (Schlangenlinie über die Spuren) */
+    var trailPh = 0;
+    function airTrail(z0, z1) {
+        for (var z = z0; z > z1; z -= 2.6) { trailPh += 0.32; var x = Math.sin(trailPh) * 2.6; coins.push({ x: x, y: 6.4, z: z, on: true }); }
+    }
     function addCoinArc(lane, z) { for (var i = 0; i < 7; i++) { var f = i / 6; coins.push({ x: LANES[lane], y: 1.0 + Math.sin(f * Math.PI) * 2.6, z: z + 6 - f * 12, on: true }); } }
     function spawnRow(z) {
-        var diff = Math.min(1, R.t / 100), zone = zoneOf(R.dist - z);
-        if (R.pw.balloon > 1.5) {                // im Ballon: Gold in der Luft
-            [0, 1, 2].forEach(function (l) { if (Math.random() < 0.6) addCoinLine(l, z, 4, 6.6); });
+        var diff = Math.min(1, R.t / 100), zl = zoneOf(R.dist - z), zone = zl % 2, th = themeOf(zl);
+        if (R.pw.balloon > 0 && R.pw.balloon * R.speed > -z + 12) {      // im Ballon: Gold in der Luft – nur, wenn es vor der Landung ankommt
+            airTrail(z, z - 14);
             return 14;
         }
+        if (R.pw.balloon > 0) return 10;          // kurz vor der Landung: Strecke frei lassen
         var lanes = shuffle([0, 1, 2]);
         // Gegner-Reihe (allein, damit immer ein Weg frei bleibt)
         if (R.t > 6 && Math.random() < 0.14 + 0.1 * diff) {
-            var e = zone ? pick(['boulder', 'bat', 'brumm', 'bat']) : pick(['boulder', 'brumm', 'boulder']);
+            var e = zone ? pick(['boulder', 'bat', 'brumm', 'bat']) : (th === 'never' ? pick(['boulder', 'brumm', 'bat']) : pick(['boulder', 'brumm', 'boulder']));
             if (e === 'bat') { var nb = 1 + Math.floor(Math.random() * 3); for (var b = 0; b < nb; b++) addObstacle('bat', lanes[b], z); if (nb < 3) addCoinLine(lanes[nb], z + 2, 5); }
             else { addObstacle(e, lanes[0], z); addCoinLine(lanes[1], z + 2, 5); }
             return e === 'brumm' ? 6 : 4;
@@ -147,15 +156,22 @@
             return;
         }
         R.t += dt;
-        R.speed = Math.min(30, 14 + R.t * 0.16);
+        R.speed = Math.min(30 + Math.min(6, R.loop * 2), 14 + R.t * 0.16);   // jede Runde etwas schneller
         W.speed = R.speed;
         R.dist += R.speed * dt;
         // Zonen
-        var z = zoneOf(R.dist);
-        W.setZoneAhead(zoneOf(R.dist + 240));   // Kulissen entstehen am fernen Ende (~250 Einheiten voraus)
+        var z = zoneOf(R.dist), nb = (Math.floor(R.dist / ZONE_LEN) + 1) * ZONE_LEN;
+        W.setZoneAhead(zoneOf(R.dist + 240), nb - R.dist);   // Kulissen + Portal-Tor entstehen am fernen Ende
         if (z !== R.zone) {
-            R.zone = z; W.setZone(z); if (z === 1) R.stats.mine++;
-            W.dragonOn(W.theme === 'never' && z === 1); R.dragonT = 2.5;
+            R.zone = z; W.setZone(z); R.stats.zones++;
+            if (z === 1) R.stats.mine++;
+            W.dragonOn(z === 3); R.dragonT = 2.5;
+            var lp = Math.floor(R.dist / LOOP_LEN);
+            if (lp > R.loop) {                                 // eine ganze Runde geschafft
+                R.loop = lp; R.stats.loops = lp;
+                var bonus = 50 * lp; R.coins += bonus;
+                cb.onLoop && cb.onLoop(lp, bonus);
+            }
             cb.onZone && cb.onZone(z);
         }
         // Extras ablaufen lassen
@@ -175,7 +191,7 @@
         a.root.visible = !(R.invuln > 0 && Math.floor(R.invuln * 12) % 2);
         W.pose(a, dt, R.pw.balloon > 0 ? 'cheer' : !R.ground ? 'jump' : R.slide > 0 ? 'slide' : 'run', R.speed);
         moveWorld(dt, now);
-        if (W.theme === 'never' && R.zone === 1 && R.pw.balloon <= 0) {
+        if (R.zone === 3 && R.pw.balloon <= 0) {
             R.dragonT -= dt;
             if (R.dragonT <= 0) { R.dragonT = rnd(1.9, 3.2) - Math.min(0.6, R.t * 0.004); dragonAttack(); }
         }
@@ -217,7 +233,7 @@
             }
         }
         // Gold
-        var mag = R.pw.magnet > 0, val = R.pw.x2 > 0 ? 2 : 1;
+        var mag = R.pw.magnet > 0 || R.pw.balloon > 0, val = R.pw.x2 > 0 ? 2 : 1;
         for (var c = 0; c < coins.length; c++) {
             var k = coins[c]; if (!k.on) continue;
             if (mag && k.z > -26 && k.z < 1.5) { var f = 1 - Math.exp(-dt * 9); k.x += (R.x - k.x) * f; k.y += (R.y + 1.2 - k.y) * f; k.z += (0 - k.z) * f * 0.6; k.mag = true; }
@@ -235,7 +251,10 @@
                 pw.g.visible = false; R.stats.powers++;
                 if (pw.kind === 'shield') R.pw.shield = 1;
                 else if (pw.kind === 'heart') R.lives = Math.min(R.maxLives, R.lives + 1);
-                else if (pw.kind === 'balloon') { R.pw.balloon = 6; R.stats.balloons++; R.slide = 0; }
+                else if (pw.kind === 'balloon') {
+                    R.pw.balloon = 7; R.stats.balloons++; R.slide = 0;
+                    airTrail(-12, -Math.min(100, R.speed * 6.2));      // Gold sofort vor dir in der Luft
+                }
                 else R.pw[pw.kind] = 10;
                 W.burst(LANES[pw.lane], 1.3, pw.z, ['#ffffff', '#60a5fa', '#ffd23f'], 20, 5);
                 cb.onPower && cb.onPower(pw.kind);
@@ -288,7 +307,7 @@
         });
         if (!free.length) return;
         var lane = free.indexOf(R.lane) >= 0 && Math.random() < 0.6 ? R.lane : pick(free);   // zielt gern auf deine Spur
-        addObstacle('fire', lane, zt + 1.1);
+        addObstacle('fire', lane, zt + 1.1, 0, 'never');
         W.dragonSpit(lane);
         cb.onDragon && cb.onDragon();
     }

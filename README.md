@@ -15,19 +15,20 @@ APK herunterladen: **[PixelRunner-FireTV.apk](https://github.com/chris86tian/pix
 |---|---|---|
 | ![Titel](docs/title.jpg) | ![Wiese](docs/wiese.jpg) | ![Mine](docs/mine.jpg) |
 
-| Neverland mit Drache | Drachenschlucht |
+| Neverland | Drachenschlucht |
 |---|---|
 | ![Neverland](docs/neverland.jpg) | ![Schlucht](docs/schlucht.jpg) |
 
 ## Spiel
 
-- **Zwei Welten zur Auswahl:**
-  - 🍬 **Bonbon-Welt:** Bonbon-Wiese ↔ Mine (alle 450 m), mit Tunnelstützen, Laternen und Lava
-  - 🌙 **Neverland:** lila Nachtwelt mit Sternen, Pixel-Mond, Leuchtpilzen, Kristallen und schwebenden Inseln ↔ Drachenschlucht. Dort fliegt ein eigener Drache (türkis, goldener Bauch, orange Flügel, rosa Stirn-Edelstein) voraus und spuckt Feuerkugeln in die Spuren – drüberspringen!
+- **Die große Reise:** 🌳 Bonbon-Wiese → ⛏️ Mine → 🌙 Neverland (Nebelwald) → 🐉 Drachenschlucht – und wieder von vorn. Jede Zone ist 450 m lang, an jeder Grenze läuft man durch ein leuchtendes Portal-Tor. Himmel, Licht, Bahn und Kulissen gehen fließend ineinander über
+  - In der Drachenschlucht fliegt ein eigener Drache (türkis, goldener Bauch, orange Flügel, rosa Stirn-Edelstein) voraus und spuckt Feuerkugeln in die Spuren – drüberspringen!
+  - Reise-Leiste im HUD zeigt, wo man gerade ist. Jede geschaffte Runde bringt +50 Gold pro Runde und etwas mehr Tempo
+- **Musik je Zone:** jede der vier Zonen hat ihren eigenen Song – als 🎵 Chiptune oder 🔊 Phonk (alles eigene Stücke)
 - **Steuerung:** ◀ ▶ Spur · ▲ Springen · ▼ Rutschen (in der Luft: schnell runter) · OK/Zurück = Pause
 - **Hindernisse:** Steinmauer, Lavaloch, Rollstein (springen) · Holzbalken, Fledermaus (rutschen) · Turm, Lore, Brummklotz (ausweichen – der Brummklotz hüpft zwischen den Spuren!)
 - **3 Leben pro Lauf:** ein Treffer kostet ein ❤️, danach kurz unverwundbar weiter; selten gibt es ein ❤️ zum Einsammeln
-- **Extras:** 🧲 Magnet, ×2 Gold, 🎈 Ballon, 🛡️ Schild
+- **Extras:** 🧲 Magnet, ×2 Gold, 🎈 Ballon (mit Gold-Spur in der Luft, die man sicher einsammelt), 🛡️ Schild
 - **Musik & Klang:** wählbar zwischen 🎵 Chiptune und 🔊 Phonk (eigene Stücke: Kuhglocken-Riff, angezerrter 808-Bass mit Gleiten, Claps und Hi-Hat-Wirbel; dunklere Variante in der Drachenschlucht). Soundeffekte inkl. Drachenbrüllen – alles live mit Web Audio erzeugt
 - **Shop:** Gold sammeln, Hüte (u. a. Grubenhelm, Krone), Gesichter, Shirts, Hautfarbe kaufen
 - 2 Profile mit Rekorden, 18 Abzeichen, Duell-Modus (abwechselnd mit einer Fernbedienung)

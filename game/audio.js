@@ -131,6 +131,33 @@
         bass: [[[0, 38, 12]], [[0, 41, 12]], [[0, 34, 12]], [[0, 33, 8], [8, 38, 8]]],
         kick: [0], clap: [8], hats: 4, roll: false
     };
+    /* --- weitere eigene Songs für die Reise --- */
+    TRACKS.nebel = {         // Nebelwald: geheimnisvoll schwebend, a-Moll, Echo
+        bpm: 112, lead: 'triangle', leadVol: 0.1, echo: true,
+        mel: [81, 0, 76, 0, 72, 0, 76, 79, 77, 0, 72, 0, 69, 0, 72, 0, 74, 0, 77, 0, 81, 0, 79, 77, 76, 0, 71, 0, 68, 0, 71, 0],
+        chords: [[45, 57, 60, 64], [41, 53, 57, 60], [38, 50, 53, 57], [40, 52, 56, 59]],
+        drums: 'k...h.h.s...h.h.'
+    };
+    TRACKS.dragon = {        // Drachenschlucht: schnell und heldenhaft, d-Moll
+        bpm: 158, lead: 'square', leadVol: 0.075, echo: false,
+        mel: [74, 74, 77, 0, 81, 0, 79, 77, 76, 0, 74, 0, 72, 74, 76, 0, 70, 70, 74, 0, 77, 0, 76, 74, 73, 0, 76, 0, 81, 0, 85, 0],
+        chords: [[38, 50, 53, 57], [36, 48, 52, 55], [34, 46, 50, 53], [33, 45, 49, 52]],
+        drums: 'kkh.s.hkk.h.s.hs'
+    };
+    TRACKS.phonkMine = {     // Phonk für die Mine: dunkel, c-Moll
+        kind: 'phonk', bpm: 138, bellVol: 0.095,
+        bell: [72, 0, 72, 0, 75, 0, 72, 0, 70, 0, 0, 0, 67, 0, 68, 0,  72, 0, 72, 75, 0, 77, 0, 75, 72, 0, 0, 0, 70, 0, 0, 0,
+               68, 0, 68, 0, 72, 0, 68, 0, 67, 0, 0, 0, 63, 0, 65, 0,  72, 0, 75, 0, 79, 0, 77, 0, 75, 0, 74, 0, 71, 0, 72, 0],
+        bass: [[[0, 36, 7], [10, 36, 2], [12, 39, 4]], [[0, 36, 7], [10, 41, 2], [12, 39, 4]], [[0, 32, 7], [10, 32, 2], [12, 34, 4]], [[0, 31, 6], [8, 36, 4], [12, 43, 4, 36]]],
+        kick: [0, 7, 10], clap: [4, 12], hats: 2, roll: true
+    };
+    TRACKS.phonkNebel = {    // Phonk für den Nebelwald: verträumt mit Echo-Glocke
+        kind: 'phonk', bpm: 128, bellVol: 0.085,
+        bell: [81, 0, 0, 76, 0, 0, 72, 0, 76, 0, 79, 0, 77, 0, 0, 0,  81, 0, 0, 76, 0, 0, 72, 0, 74, 0, 72, 0, 69, 0, 0, 0,
+               77, 0, 0, 72, 0, 0, 69, 0, 72, 0, 74, 0, 76, 0, 0, 0,  80, 0, 0, 76, 0, 0, 71, 0, 74, 0, 76, 0, 80, 0, 0, 0],
+        bass: [[[0, 33, 10], [12, 36, 4]], [[0, 29, 10], [12, 33, 4]], [[0, 26, 10], [12, 29, 4]], [[0, 28, 8], [8, 32, 8, 28]]],
+        kick: [0, 10], clap: [8], hats: 2, roll: false
+    };
     function playPhonk(tr, i, t) {
         var bar = Math.floor(i / 16) % 4, s16 = i % 16, sp = 60 / tr.bpm / 4;
         var b = tr.bell[bar * 16 + s16]; if (b) cowbell(b, t, sp * 2.6, tr.bellVol, musicBus);

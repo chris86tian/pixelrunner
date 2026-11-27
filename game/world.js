@@ -18,7 +18,9 @@
     var camMode = 'title', shake = 0, snap = true;
     var cam = { x: 3, y: 3, z: -7, lx: 0, ly: 1.5, lz: 0, off: 0 };
     var pools = {};
-    var zoneAhead = 0, zoneSky = 0, skyMix = 0;      // 0 = Wiese, 1 = Mine
+    var zoneAhead = 0, skyFrom = 0, skyTo = 0, skyMix = 1;      // Reise-Zonen: 0 Wiese, 1 Mine, 2 Nebelwald, 3 Drachenschlucht
+    var ZONES = [{ th: 'bonbon', sub: 0 }, { th: 'bonbon', sub: 1 }, { th: 'never', sub: 0 }, { th: 'never', sub: 1 }];
+    W.ZONES = ZONES;
 
     function col(h) { return new T.Color(h); }
     function lerp(a, b, k) { return a + (b - a) * k; }
@@ -200,6 +202,7 @@
         buildTrack();
         buildSlots();
         buildDragon();
+        buildGates();
         buildClouds();
         buildCoins();
         buildBurst();
@@ -215,26 +218,27 @@
     function prewarm() {
         var pw = ['magnet', 'x2', 'balloon', 'shield', 'heart'].map(function (k) { var g = W.getPower(k); g.position.set(0, -50, 0); return g; });
         W.player.shield.visible = true; W.player.balloon.visible = true;
-        W.setTheme('bonbon');
-        pw.forEach(function (g) { W.freePower(g); });
-        W.player.shield.visible = false; W.player.balloon.visible = false;
-    }
-    /* alle Kulissen, Hindernisse und Texturen der aktuellen Welt erzeugen und Shader kompilieren */
-    function prewarmTheme() {
         var made = [], list = [['wall'], ['bar'], ['lava'], ['boulder'], ['brumm'], ['bat'], ['tower', 2.6], ['tower', 5.2], ['tower', 7.8], ['cart', 2.6], ['cart', 5.2]];
-        if (theme === 'never') list.push(['fire']);
-        list.forEach(function (d) { for (var i = 0; i < 2; i++) { var g = W.getObstacle(d[0], d[1] || 0); g.position.set(0, -50, 0); made.push(g); } });
+        ['bonbon', 'never'].forEach(function (th) {
+            list.concat(th === 'never' ? [['fire']] : []).forEach(function (d) { for (var i = 0; i < 2; i++) { var g = W.getObstacle(d[0], d[1] || 0, th); g.position.set(0, -50, 0); made.push(g); } });
+        });
         var shown = [];
-        slots.forEach(function (s) { [0, 1].forEach(function (z) { var g = slotItem(s, theme, z); if (!g.visible) { g.visible = true; shown.push(g); } }); });
-        var dv = dragon && dragon.g.visible; if (dragon) dragon.g.visible = true;
+        slots.forEach(function (s) { ZONES.forEach(function (z) { var g = slotItem(s, z.th, z.sub); if (!g.visible) { g.visible = true; shown.push(g); } }); });
+        gates.forEach(function (g) { g.g.visible = true; });
+        if (dragon) dragon.g.visible = true;
         try {
-            THEMES[theme].zones.forEach(function (z) { renderer.initTexture(tex(z.ground, 154, 154)); });
-            renderer.initTexture(trackTex);
+            ZONES.forEach(function (z) { renderer.initTexture(tex(THEMES[z.th].zones[z.sub].ground, 154, 154)); });
+            ['bonbon', 'never'].forEach(function (th) { renderer.initTexture(trackTexFor(th)); });
             renderer.compile(scene, camera);
+            renderer.render(scene, camera);
         } catch (e) { }
-        if (dragon) dragon.g.visible = dv;
+        if (dragon) dragon.g.visible = false;
+        gates.forEach(function (g) { g.g.visible = false; });
         shown.forEach(function (g) { g.visible = false; });
         made.forEach(function (g) { W.freeObstacle(g); });
+        pw.forEach(function (g) { W.freePower(g); });
+        W.player.shield.visible = false; W.player.balloon.visible = false;
+        W.resetZone();
     }
 
     /* ================= Welten (Themes) ================= */
@@ -381,35 +385,70 @@
             slots.push(s);
         }
     }
-    function place(s, z, zone) {
-        s.z = z; s.zone = zone;
+    function place(s, z, zi) {
+        var Z = ZONES[zi];
+        s.z = z; s.zone = zi;
         if (s.cur) s.cur.visible = false;
-        var g = s.cur = slotItem(s, theme, zone);
+        var g = s.cur = slotItem(s, Z.th, Z.sub);
         g.visible = true;
-        if (zone === 0) { g.position.set(s.side * rnd(7.5, 16), 0, z); g.rotation.y = Math.floor(Math.random() * 4) * Math.PI / 2; }
+        if (Z.sub === 0) { g.position.set(s.side * rnd(7.5, 16), 0, z); g.rotation.y = Math.floor(Math.random() * 4) * Math.PI / 2; }
         else g.position.set(0, 0, z);
     }
-    W.setZoneAhead = function (z) { zoneAhead = z; };
-    W.setZone = function (z) { zoneSky = z; };
-    W.resetZone = function () {
-        zoneAhead = 0; zoneSky = 0; skyMix = 0;
-        slots.forEach(function (s) { place(s, s.z, 0); });
+    /* Zone, die gerade am fernen Ende entsteht; dist = Abstand bis zum Tor (Zonengrenze) */
+    W.setZoneAhead = function (zi, dist) {
+        if (zi !== zoneAhead) { zoneAhead = zi; if (dist !== undefined) spawnGate(zi, -dist); }
+    };
+    /* Zone, in der man gerade läuft (Himmel, Licht, Boden, Bahn) */
+    W.setZone = function (zi) { if (zi !== skyTo) { skyFrom = skyTo; skyTo = zi; skyMix = 0; } };
+    W.showZone = function (zi) {
+        zoneAhead = skyFrom = skyTo = zi; skyMix = 1;
+        slots.forEach(function (s) { place(s, s.z, zi); });
+        gates.forEach(function (g) { g.g.visible = false; g.on = false; });
         applySky();
     };
-    /* Welt wechseln: 'bonbon' | 'never' */
-    W.setTheme = function (th) {
-        if (!THEMES[th]) th = 'bonbon';
-        if (th === theme && W._themeReady) return;
-        theme = th; W._themeReady = true; W.theme = th;
-        trackTex = trackTexFor(th); trackMesh.material.map = trackTex; trackMesh.material.needsUpdate = true;
-        var cm = mat('brick', 1, 200); curbs.forEach(function (c) { c.material = cm; });
-        hemi.color.set(THEMES[th].hemi[0]); hemi.groundColor.set(THEMES[th].hemi[1]);
-        stars.visible = moon.visible = !!THEMES[th].stars;
-        ground.material.userData.t = null;
-        W.resetZone();
-        prewarmTheme();
-    };
+    W.resetZone = function () { W.showZone(0); };
+    W.setTheme = function () { };      // (früher: manuelle Weltwahl – jetzt läuft die Reise automatisch)
 
+    /* ---------- Portal-Tore an den Zonengrenzen ---------- */
+    var gates = [];
+    function makeGate(zi) {
+        var Z = ZONES[zi], keep = theme; theme = Z.th;
+        var g = new T.Group(), H = 8.4;
+        var stone = zi === 1 ? 'stone' : zi === 3 ? 'stone' : zi === 2 ? 'crystal' : 'brick';
+        cube(g, 1.6, H, 1.6, -5.0, H / 2, 0, stone); cube(g, 1.6, H, 1.6, 5.0, H / 2, 0, stone);
+        cube(g, 11.6, 1.4, 1.6, 0, H + 0.7, 0, zi === 1 ? 'log' : stone);
+        var glowCol = [0x7cf0a0, 0xffb703, 0xb76bff, 0xff4fb8][zi];
+        var veil = new T.Mesh(new T.PlaneGeometry(8.4, H), new T.MeshBasicMaterial({ color: glowCol, transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false }));
+        veil.position.set(0, H / 2, 0); g.add(veil);
+        [-5, 5].forEach(function (x) { box(g, 0.7, 0.7, 0.7, x, H + 1.8, 0, lam(glowCol, glowCol)); });
+        var sign = textSpriteGate(['🌳 Bonbon-Wiese', '⛏️ Die Mine', '🌙 Neverland', '🐉 Drachenschlucht'][zi], glowCol);
+        sign.position.set(0, H + 2.6, 0.9); g.add(sign);
+        g.visible = false; scene.add(g);
+        theme = keep;
+        return { g: g, veil: veil, zi: zi, z: 0, on: false };
+    }
+    function textSpriteGate(text, colr) {
+        var c = canvasOf(512, 96), x = c.getContext('2d');
+        x.fillStyle = 'rgba(15,15,25,0.85)'; x.fillRect(16, 8, 480, 80);
+        x.strokeStyle = '#' + col(colr).getHexString(); x.lineWidth = 6; x.strokeRect(16, 8, 480, 80);
+        x.font = '700 44px Pixelify, Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffffff'; x.fillText(text, 256, 50);
+        var t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter;
+        var sp = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, fog: false })); sp.scale.set(9, 1.7, 1);
+        return sp;
+    }
+    function spawnGate(zi, z) {
+        var G0 = gates[zi]; if (!G0) return;
+        G0.z = z; G0.on = true; G0.g.visible = true; G0.g.position.set(0, 0, z);
+    }
+    function updateGates(dt, v) {
+        for (var i = 0; i < gates.length; i++) {
+            var G0 = gates[i]; if (!G0.on) continue;
+            G0.z += v * dt; G0.g.position.z = G0.z;
+            G0.veil.material.opacity = 0.18 + Math.sin(time * 4) * 0.08;
+            if (G0.z > 24) { G0.on = false; G0.g.visible = false; }
+        }
+    }
+    function buildGates() { for (var i = 0; i < 4; i++) gates.push(makeGate(i)); }
     function buildClouds() {
         var cn = 12;
         clouds = new T.InstancedMesh(geo.box, new T.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.4 }), cn * 3);
@@ -434,16 +473,26 @@
 
     /* ---------- Himmel/Licht je Welt und Zone ---------- */
     var tmpC = null;
+    var trackTheme = null, tmpH = null;
+    function zoneSet(zi) { var Z = ZONES[zi]; return THEMES[Z.th].zones[Z.sub]; }
     function applySky() {
-        if (!tmpC) tmpC = new T.Color();
-        var Z = THEMES[theme].zones, a = Z[0], b = Z[1], k = skyMix;
-        tmpC.set(a.sky).lerp(col(b.sky), k);
+        if (!tmpC) { tmpC = new T.Color(); tmpH = new T.Color(); }
+        var a = zoneSet(skyFrom), b = zoneSet(skyTo), k = skyMix, A = THEMES[ZONES[skyFrom].th], Bt = THEMES[ZONES[skyTo].th];
+        tmpC.set(a.sky).lerp(tmpH.set(b.sky), k);
         scene.background.copy(tmpC); scene.fog.color.copy(tmpC);
         scene.fog.near = lerp(a.fogN, b.fogN, k); scene.fog.far = lerp(a.fogF, b.fogF, k);
         hemi.intensity = lerp(a.hemi, b.hemi, k); sun.intensity = lerp(a.sun, b.sun, k);
-        clouds.visible = (k < 0.5 ? a : b).clouds;
-        var gm = ground.material, want = (k > 0.5 ? b : a).ground;
+        hemi.color.set(A.hemi[0]).lerp(tmpH.set(Bt.hemi[0]), k); hemi.groundColor.set(A.hemi[1]).lerp(tmpH.set(Bt.hemi[1]), k);
+        var cur = k < 0.5 ? a : b, curTh = ZONES[k < 0.5 ? skyFrom : skyTo].th;
+        clouds.visible = cur.clouds;
+        stars.visible = moon.visible = !!THEMES[curTh].stars;
+        var gm = ground.material, want = cur.ground;
         if (gm.userData.t !== want) { gm.map = tex(want, 154, 154); gm.userData.t = want; gm.needsUpdate = true; }
+        if (trackTheme !== curTh) {
+            trackTheme = curTh; theme = curTh; W.theme = curTh;
+            trackTex = trackTexFor(curTh); trackMesh.material.map = trackTex; trackMesh.material.needsUpdate = true;
+            var cm = mat('brick', 1, 200); curbs.forEach(function (c) { c.material = cm; });
+        }
     }
 
     /* ================= Der Drache (eigene Figur: türkis, goldener Bauch, orange Flügel) ================= */
@@ -497,7 +546,7 @@
     function animateDragon(dt) {
         if (!dragon) return;
         var D = dragon, run = camMode === 'run';
-        var show = D.on || (theme === 'never' && !run);
+        var show = D.on;
         if (!show && !D.g.visible) return;
         D.a += dt;
         var tx = run ? Math.sin(D.a * 0.45) * 6 : -13, ty = run ? 13 + Math.sin(D.a * 0.9) * 0.8 : 9 + Math.sin(D.a * 1.2) * 0.4, tz = run ? -84 : 30;
@@ -630,9 +679,11 @@
         scene.add(g);
         return g;
     }
-    W.getObstacle = function (type, len) {
-        var key = theme + ':' + type + (len ? ':' + len : ''), p = pools[key] = pools[key] || [];
-        var g = p.pop() || makeObstacle(type, len);
+    W.getObstacle = function (type, len, th) {
+        th = th || theme;
+        var key = th + ':' + type + (len ? ':' + len : ''), p = pools[key] = pools[key] || [];
+        var g = p.pop();
+        if (!g) { var keep = theme; theme = th; g = makeObstacle(type, len); theme = keep; }
         g.visible = true; g.userData.key = key; g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1);
         if (g.userData.body) g.userData.body.position.y = 0;
         return g;
@@ -789,9 +840,8 @@
             if (s.z > 26) place(s, s.z - span, zoneAhead);
             else s.cur.position.z = s.z;
         }
-        var target = zoneSky, before = skyMix;
-        skyMix = Math.max(0, Math.min(1, skyMix + (target ? 1 : -1) * dt * 0.6));
-        if (skyMix !== before || !tmpC) applySky();
+        if (skyMix < 1 || !tmpC) { skyMix = Math.min(1, skyMix + dt * 0.55); applySky(); }
+        updateGates(dt, v);
         if (clouds.visible) updateClouds(dt);
         animateDragon(dt);
         if (moon.visible) { if (camMode === 'run') moon.position.set(-55, 62, -190); else moon.position.set(-60, 48, 185); }

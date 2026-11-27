@@ -28,7 +28,9 @@
         ['lava', '🌋', '10 Lavalöcher übersprungen', function (r) { return (r.stats.passed.lava || 0) >= 10; }],
         ['brumm', '👾', '3 Brummklötze ausgetrickst', function (r) { return (r.stats.passed.brumm || 0) >= 3; }],
         ['bat', '🦇', '5 Fledermäuse unterquert', function (r) { return (r.stats.passed.bat || 0) >= 5; }],
-        ['never', '🌙', 'Neverland besucht', function (r) { return r.stats.world === 'never'; }],
+        ['never', '🌙', 'Neverland erreicht', function (r) { return r.stats.zones >= 3; }],
+        ['tour', '🏁', 'Die große Runde geschafft', function (r) { return r.stats.loops >= 1; }],
+        ['tour3', '🌍', '3 Runden am Stück', function (r) { return r.stats.loops >= 3; }],
         ['dragon', '🐉', '10 Drachenfeuer übersprungen', function (r) { return (r.stats.passed.fire || 0) >= 10; }],
         ['jump20', '🦘', '20 Sprünge in einem Lauf', function (r) { return r.stats.jumps >= 20; }],
         ['slide15', '🏂', '15-mal gerutscht', function (r) { return r.stats.slides >= 15; }],
@@ -75,17 +77,13 @@
     var AU = window.NSAUDIO, muted = false;
     function sfx(k) { AU.sfx(k); }
     /* mode: 'run' (Wiese/Mine je nach Zone) | 'menu' (ruhige Titelmusik) | 'off' */
+    var ZONE_MUSIC = { chip: ['meadow', 'mine', 'nebel', 'dragon'], phonk: ['phonk', 'phonkMine', 'phonkNebel', 'phonk2'] };
     function musicOn(mode) {
         if (mode === true) mode = 'run'; else if (mode === false) mode = 'menu';
         var st = D.musicStyle || 'chip';
         if (st === 'off' || mode === 'off') { AU.music(null); return; }
-        if (st === 'phonk') {
-            if (mode === 'run') AU.music(R.zone && W.theme === 'never' ? 'phonk2' : 'phonk', 1);
-            else AU.music('phonkMenu', 0.8);
-        } else {
-            if (mode === 'run') AU.music(R.zone ? 'mine' : 'meadow', 1);
-            else AU.music('title', 0.75);
-        }
+        if (mode === 'run') AU.music(ZONE_MUSIC[st][R.zone || 0], 1);
+        else AU.music(st === 'phonk' ? 'phonkMenu' : 'title', st === 'phonk' ? 0.8 : 0.75);
     }
     var WORLDS = [['bonbon', '🍬 Bonbon-Welt', 'Bonbon-Wiese und Mine'], ['never', '🌙 Neverland', 'Nebelwald und Drachenschlucht']];
     var STYLES = [['chip', '🎵 Chiptune'], ['phonk', '🔊 Phonk'], ['off', '🔇 Musik aus']];
@@ -217,7 +215,7 @@
     }
     function title() {
         screen = 'title'; duel = null;
-        W.setTheme(D.world);
+        W.showZone(0);
         musicOn(false);
         W.camMode('title'); showAvatar(P(), 'run', 9);
         function pbtn(i) {
@@ -226,11 +224,11 @@
         }
         var html = '<div class="shade"></div><div class="col grow" style="width:610px;justify-content:center;gap:14px;position:relative">' +
             logo() +
-            '<div class="big shadow">' + worldOf()[2] + ' – spring, rutsch und sammle Gold!</div>' +
+            '<div class="big shadow">Die große Reise: 🌳 Wiese → ⛏️ Mine → 🌙 Neverland → 🐉 Drachenschlucht – und wieder von vorn!</div>' +
             '<div class="row">' + pbtn(0) + pbtn(1) + '</div>' +
             btn('▶ Los geht\'s!', 'play', null, { cls: 'gold', auto: true, style: 'justify-content:center;font-size:30px' }) +
             '<div class="row">' + btn('⚔️ Duell', 'duel', null, { style: 'flex:1;justify-content:center' }) + btn('🛍️ Shop', 'shop', null, { style: 'flex:1;justify-content:center' }) + btn('🏅 Abzeichen', 'badges', null, { style: 'flex:1;justify-content:center' }) + '</div>' +
-            '<div class="row">' + btn(worldOf()[1], 'world', null, { style: 'flex:1.25;justify-content:center' }) + btn(styleOf()[1], 'music', null, { style: 'flex:1.1;justify-content:center' }) + btn('❓', 'help', null, { style: 'flex:0.4;justify-content:center' }) + '</div>' +
+            '<div class="row">' + btn(styleOf()[1], 'music', null, { style: 'flex:1.6;justify-content:center' }) + btn('❓', 'help', null, { style: 'flex:0.4;justify-content:center' }) + '</div>' +
             '</div>';
         show(html, { back: function () { return false; }, keep: ctx.keep });
         ctx.keep = null;
@@ -249,7 +247,7 @@
         screen = 'help';
         show('<h2>So geht\'s</h2><div class="row grow" style="gap:18px;margin-top:16px">' +
             '<div class="card col grow"><h3>🎮 Fernbedienung</h3><div class="big">◀ ▶ Spur wechseln<br>▲ Springen<br>▼ Rutschen<br>(▼ in der Luft = schnell runter)<br>OK oder Zurück = Pause</div></div>' +
-            '<div class="card col grow"><h3>🧱 Hindernisse</h3><div>Steinmauer, Lavaloch, Rollstein – <b>springen</b><br>Holzbalken, Fledermaus – <b>rutschen</b><br>Turm, Lore, Brummklotz – <b>Spur wechseln</b><br><span class="mute">Der Brummklotz hüpft – schau, wo er landet!<br>Neverland: Der Drache spuckt Feuer – drüberspringen!</span></div></div>' +
+            '<div class="card col grow"><h3>🧱 Hindernisse</h3><div>Steinmauer, Lavaloch, Rollstein – <b>springen</b><br>Holzbalken, Fledermaus – <b>rutschen</b><br>Turm, Lore, Brummklotz – <b>Spur wechseln</b><br><span class="mute">Der Brummklotz hüpft – schau, wo er landet!<br>Die Reise: Wiese → Mine → Neverland → Drachenschlucht. Der Drache spuckt Feuer – drüberspringen!</span></div></div>' +
             '<div class="card col grow"><h3>⭐ Extras</h3><div class="big">❤️ 3 Leben pro Lauf<br>🧲 Magnet zieht Gold an<br>×2 doppeltes Gold<br>🎈 Ballon – fliegen!<br>🛡️ Schild schützt einmal</div></div>' +
             '</div><div class="row" style="justify-content:flex-end;margin-top:16px">' + btn('Verstanden', 'title', null, { cls: 'gold', auto: true }) + '</div>', { back: title });
     };
@@ -260,18 +258,18 @@
     H.play = function () { startRun(); };
     function startRun() {
         var p = P();
-        W.setTheme(D.world);
         screen = 'run'; lastResult = null; dragonSeen = false;
         W.setLook(W.player, p.look);
         var html = '<div class="hud row" style="align-items:flex-start">' +
             '<div class="box pl" style="border-left-color:' + p.color + '"><div class="k" style="color:' + p.color + '">' + esc(p.name) + '</div><div class="v" id="hScore">0</div></div>' +
             '<div class="box"><div class="k">Meter</div><div class="v" id="hDist">0 m</div></div>' +
             '<div class="box"><div class="k">Leben</div><div class="v hearts" id="hLives"></div></div>' +
+            '<div class="box trip"><div class="k" id="hLoop">Reise · Runde 1</div><div class="tripbar"><span>🌳</span><span>⛏️</span><span>🌙</span><span>🐉</span><i id="hTrip"></i></div></div>' +
             '<div class="grow"></div><div id="hPow" class="row" style="gap:8px"></div>' +
             '<div class="box coinbox"><div class="v"><i class="cn"></i> <span id="hCoins">0</span></div></div></div>' +
             (p.runs < 3 ? '<div class="tut" id="tut">◀ ▶ Spur · ▲ Springen · ▼ Rutschen</div>' : '');
         show(html, { back: function () { pause(); } });
-        hud = { score: document.getElementById('hScore'), dist: document.getElementById('hDist'), coins: document.getElementById('hCoins'), pow: document.getElementById('hPow'), lives: document.getElementById('hLives'), last: {} };
+        hud = { score: document.getElementById('hScore'), dist: document.getElementById('hDist'), coins: document.getElementById('hCoins'), pow: document.getElementById('hPow'), lives: document.getElementById('hLives'), trip: document.getElementById('hTrip'), loopEl: document.getElementById('hLoop'), last: {} };
         if (p.runs < 3) later(function () { var t = document.getElementById('tut'); if (t) t.classList.add('off'); }, 7000);
         R.start({
             onCoin: function () { sfx('coin'); },
@@ -284,9 +282,9 @@
             onCrash: function () { sfx('crash'); musicOn('off'); },
             onZone: function (z) {
                 sfx('zone'); musicOn('run');
-                if (W.theme === 'never') toast(z ? '🐉 Die Drachenschlucht! Spring übers Feuer!' : '🌙 Zurück im Nebelwald');
-                else toast(z ? '🔦 Ab in die Mine!' : '🌳 Zurück auf die Wiese!');
+                toast(['🌳 Zurück auf der Bonbon-Wiese!', '🔦 Ab in die Mine!', '🌙 Durchs Portal – willkommen in Neverland!', '🐉 Die Drachenschlucht! Spring übers Feuer!'][z]);
             },
+            onLoop: function (n, bonus) { setTimeout(function () { sfx('record'); toast('🏁 Runde ' + n + ' geschafft! +' + bonus + ' Gold – jetzt wird es schneller!'); }, 1800); },
             onDragon: function () { if (!dragonSeen) { dragonSeen = true; sfx('roar'); } sfx('fire'); },
             onFireLand: function () { sfx('boom'); },
             onEnd: function (r) { runEnded(r); }
@@ -302,6 +300,9 @@
         if (l.s !== R.score) { l.s = R.score; hud.score.textContent = fmt(R.score); }
         var d = Math.floor(R.dist); if (l.d !== d) { l.d = d; hud.dist.textContent = fmt(d) + ' m'; }
         if (l.c !== R.coins) { l.c = R.coins; hud.coins.textContent = fmt(R.coins); }
+        var tp = Math.round((R.dist % R.LOOP_LEN) / R.LOOP_LEN * 150);            // Markierung in ganzen Pixeln (Leiste 150 px)
+        if (l.tp !== tp) { l.tp = tp; hud.trip.style.transform = 'translateX(' + tp + 'px)'; }
+        if (l.lp !== R.loop) { l.lp = R.loop; hud.loopEl.textContent = 'Reise · Runde ' + (R.loop + 1); }
         if (l.h !== R.lives) { l.h = R.lives; var hh = ''; for (var i = 0; i < Math.max(3, R.lives); i++) hh += '<span class="' + (i < R.lives ? '' : 'lost') + '">❤️</span>'; hud.lives.innerHTML = hh; }
         var pw = R.pw, key = [pw.magnet > 0 ? Math.ceil(pw.magnet) : 0, pw.x2 > 0 ? Math.ceil(pw.x2) : 0, pw.balloon > 0 ? Math.ceil(pw.balloon) : 0, pw.shield].join(',');
         if (l.p !== key) {
@@ -447,7 +448,8 @@
         if (started) return; started = true; title();
         if (W.bench) {                                  // Messmodus: läuft unverwundbar von selbst
             AU.setMuted(true); AU.muted = false;          // Musik läuft (für die Messung), aber lautlos
-            D.world = 'never'; D.musicStyle = 'phonk';      // die aufwendigere Welt messen (wird nicht gespeichert)
+            D.musicStyle = 'phonk';                          // (wird nicht gespeichert)
+            setTimeout(function () { if (R.on) R.dist = Math.max(R.dist, 1340); }, 30000);   // Messung auch in Neverland
             setTimeout(function () { startRun(); W.hook(function () { if (R.on) R.invuln = 0.3; }); }, 4000);
             setTimeout(function () { if (R.on) R.dist = Math.max(R.dist, 420); }, 24000);
             setInterval(function () { console.log('AUDIO ' + AU.state()); }, 5000);
