@@ -42,11 +42,18 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
 
         web.setWebViewClient(new WebViewClient());
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+                android.util.Log.i("PixelRunner", m.message());
+                return true;
+            }
+        });
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
 
         setContentView(web);
-        web.loadUrl("file:///android_asset/game/index.html");
+        boolean bench = getIntent() != null && getIntent().getBooleanExtra("bench", false);
+        web.loadUrl("file:///android_asset/game/index.html" + (bench ? "?bench=1" : ""));
         web.requestFocus();
     }
 

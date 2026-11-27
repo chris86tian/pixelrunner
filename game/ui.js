@@ -294,8 +294,10 @@
         musicOn(true);
         toast('Los! 🏃');
     }
+    var hudT = 0;
     function updateHud() {
         if (!hud.score) return;
+        var nowH = performance.now(); if (nowH - hudT < 90) return; hudT = nowH;   // Anzeige ~10× pro Sekunde reicht
         var l = hud.last;
         if (l.s !== R.score) { l.s = R.score; hud.score.textContent = fmt(R.score); }
         var d = Math.floor(R.dist); if (l.d !== d) { l.d = d; hud.dist.textContent = fmt(d) + ' m'; }
@@ -439,6 +441,12 @@
     window.nsPause = function () { if (screen === 'run' && R.on && !R.dead && !R.paused) pause(); };
     window.NSDEBUG = { D: D, H: H, R: R, W: W, save: save };
     W.init(document.getElementById('three'));
-    var started = false; function go() { if (!started) { started = true; title(); } }
+    var started = false; function go() {
+        if (started) return; started = true; title();
+        if (W.bench) {                                  // Messmodus: läuft unverwundbar von selbst
+            setTimeout(function () { startRun(); W.hook(function () { if (R.on) R.invuln = 0.3; }); }, 4000);
+            setTimeout(function () { if (R.on) R.dist = Math.max(R.dist, 420); }, 24000);
+        }
+    }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); setTimeout(go, 1500);
 })();

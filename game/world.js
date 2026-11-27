@@ -151,7 +151,7 @@
     W.init = function (el) {
         try { canvas = el; renderer = new T.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { return false; }
         if (!renderer.getContext()) return false;
-        renderer.setPixelRatio(TV ? 0.85 : Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setPixelRatio(TV ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5));   // Pixel-Look verträgt etwas weniger Auflösung
         renderer.setSize(SW, SH, false);
         scene = new T.Scene();
         scene.background = col('#7cc8ff');
@@ -168,10 +168,30 @@
         W.player = W.makeAvatar();
         W.player.root.rotation.y = Math.PI;      // läuft in Richtung −z
         scene.add(W.player.root);
+        prewarm();
         W.ok = true;
         requestAnimationFrame(loop);
         return true;
     };
+    /* Alles einmal erzeugen und auf die Grafikkarte laden, damit es beim ersten Auftauchen nicht hakt */
+    function prewarm() {
+        var made = [];
+        [['wall'], ['bar'], ['lava'], ['boulder'], ['brumm'], ['bat'], ['tower', 2.6], ['tower', 5.2], ['tower', 7.8], ['cart', 2.6], ['cart', 5.2]].forEach(function (d) {
+            for (var i = 0; i < 2; i++) { var g = W.getObstacle(d[0], d[1] || 0); g.position.set(0, -50, 0); made.push(g); }
+        });
+        var pw = ['magnet', 'x2', 'balloon', 'shield'].map(function (k) { var g = W.getPower(k); g.position.set(0, -50, 0); return g; });
+        slots.forEach(function (s) { s.k.visible = true; s.m.visible = true; });
+        W.player.shield.visible = true; W.player.balloon.visible = true;
+        try {
+            ['grass', 'stone'].forEach(function (n) { renderer.initTexture(tex(n, 154, 154)); });
+            renderer.compile(scene, camera);
+            renderer.render(scene, camera);
+        } catch (e) { }
+        made.forEach(function (g) { W.freeObstacle(g); });
+        pw.forEach(function (g) { W.freePower(g); });
+        slots.forEach(function (s) { s.m.visible = s.zone === 0; s.k.visible = s.zone === 1; });
+        W.player.shield.visible = false; W.player.balloon.visible = false;
+    }
 
     function trackCanvas() {
         var c = canvasOf(48, 16), g = c.getContext('2d');
@@ -229,9 +249,9 @@
         cube(g, 3 * B, 7 * B, d, 4.6 + 1.5 * B, 3.5 * B, 0, 'stone');
         if (Math.random() < 0.35) cube(g, B, B, B, -4.9, rnd(1, 5), rnd(-d / 3, d / 3), 'ore');
         if (Math.random() < 0.35) cube(g, B, B, B, 4.9, rnd(1, 5), rnd(-d / 3, d / 3), 'ore');
-        cube(g, 0.7, 6.2, 0.7, -4.3, 3.1, 0, 'log'); cube(g, 0.7, 6.2, 0.7, 4.3, 3.1, 0, 'log');  // Stützbalken
-        cube(g, 9.4, 0.7, 0.7, 0, 6.4, 0, 'log');
-        var lamp = box(g, 0.45, 0.45, 0.45, 0, 5.75, 0, lam(0xffd166, 0xffb703)); lamp.userData.lamp = true;
+        cube(g, 0.7, 7.8, 0.7, -4.3, 3.9, 0, 'log'); cube(g, 0.7, 7.8, 0.7, 4.3, 3.9, 0, 'log');  // Stützbalken (hoch genug für die Kamera)
+        cube(g, 9.4, 0.7, 0.7, 0, 8.0, 0, 'log');
+        box(g, 0.4, 0.4, 0.4, -3.6, 7.45, 0, lam(0xffd166, 0xffb703)); box(g, 0.4, 0.4, 0.4, 3.6, 7.45, 0, lam(0xffd166, 0xffb703));   // Laternen an den Seiten
         if (Math.random() < 0.3) { var lv = cube(g, 2.6, 0.12, d * 0.6, (Math.random() < 0.5 ? -1 : 1) * 6.0, 0.06, 0, 'lava', { emissive: 0xff6a00 }); }
         return g;
     }
@@ -504,38 +524,60 @@
     /* ================= Kamera ================= */
     W.camMode = function (m) { if ((m === 'run') !== (camMode === 'run')) snap = true; camMode = m; };
     W.shake = function (s) { shake = Math.max(shake, s); };
+    var CT = { x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0, off: 0 };
+    function setCT(x, y, z, lx, ly, lz, off) { CT.x = x; CT.y = y; CT.z = z; CT.lx = lx; CT.ly = ly; CT.lz = lz; CT.off = off; return CT; }
     function updateCamera(dt) {
         var p = W.player.root.position, t;
-        if (camMode === 'run') t = { x: p.x * 0.55, y: 5.3 + p.y * 0.55, z: 8.8, lx: p.x * 0.65, ly: 1.2 + p.y * 0.45, lz: -14, off: 0 };
-        else if (camMode === 'shop') t = { x: 1.2, y: 2.3, z: -4.6, lx: 0.2, ly: 1.6, lz: 0, off: -330 };
-        else if (camMode === 'over') t = { x: 2.2, y: 3.2, z: -6.0, lx: 0.2, ly: 0.8, lz: 0.5, off: -280 };
-        else t = { x: 2.6, y: 2.7, z: -7.2, lx: 0.4, ly: 1.7, lz: 0, off: -280 };
+        if (camMode === 'run') t = setCT(p.x * 0.55, 5.3 + p.y * 0.55, 8.8, p.x * 0.65, 1.2 + p.y * 0.45, -14, 0);
+        else if (camMode === 'shop') t = setCT(1.2, 2.3, -4.6, 0.2, 1.6, 0, -330);
+        else if (camMode === 'over') t = setCT(2.2, 3.2, -6.0, 0.2, 0.8, 0.5, -280);
+        else t = setCT(2.6, 2.7, -7.2, 0.4, 1.7, 0, -280);
         var k = snap ? 1 : 1 - Math.exp(-dt * (camMode === 'run' ? 8 : 3)); snap = false;
-        ['x', 'y', 'z', 'lx', 'ly', 'lz', 'off'].forEach(function (key) { cam[key] = lerp(cam[key], t[key], k); });
+        cam.x = lerp(cam.x, t.x, k); cam.y = lerp(cam.y, t.y, k); cam.z = lerp(cam.z, t.z, k);
+        cam.lx = lerp(cam.lx, t.lx, k); cam.ly = lerp(cam.ly, t.ly, k); cam.lz = lerp(cam.lz, t.lz, k);
+        var offOld = cam.off; cam.off = lerp(cam.off, t.off, k);
         var sx = 0, sy = 0;
         if (shake > 0) { shake = Math.max(0, shake - dt * 2.5); sx = (Math.random() - 0.5) * shake; sy = (Math.random() - 0.5) * shake; }
         camera.position.set(cam.x + sx, cam.y + sy, cam.z);
         camera.lookAt(cam.lx, cam.ly, cam.lz);
-        camera.setViewOffset(SW, SH, cam.off, 0, SW, SH);
+        if (Math.abs(cam.off - offOld) > 0.01 || !camera.view) camera.setViewOffset(SW, SH, cam.off, 0, SW, SH);
     }
 
     /* ================= Hauptschleife ================= */
+    /* Messmodus (?bench=1): Bildraten-Statistik alle 5 s in die Konsole */
+    W.bench = /bench=1/.test(location.search);
+    var perf = { iv: [], cpu: [], t0: 0, raf: 0 };
+    function perfLog(now) {
+        if (!W.bench) return;
+        if (!perf.t0) perf.t0 = now;
+        if (now - perf.t0 < 5000) return;
+        var iv = perf.iv.slice().sort(function (a, b) { return a - b; }), cpu = perf.cpu.slice().sort(function (a, b) { return a - b; });
+        function q(a, p) { return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))].toFixed(1) : '-'; }
+        console.log('PERF fps=' + (perf.iv.length / ((now - perf.t0) / 1000)).toFixed(1) + ' raf=' + (perf.raf / ((now - perf.t0) / 1000)).toFixed(0) +
+            ' iv50=' + q(iv, 0.5) + ' iv95=' + q(iv, 0.95) + ' ivmax=' + q(iv, 0.999) + ' cpu50=' + q(cpu, 0.5) + ' cpu95=' + q(cpu, 0.95) +
+            ' calls=' + renderer.info.render.calls + ' tris=' + renderer.info.render.triangles + ' zone=' + skyMix.toFixed(1) + ' speed=' + W.speed.toFixed(0));
+        perf.iv = []; perf.cpu = []; perf.t0 = now; perf.raf = 0;
+    }
     function loop(t) {
         requestAnimationFrame(loop);
+        perf.raf++;
         if (document.hidden) { last = t; return; }
-        var minDt = TV ? 1000 / 30 : 1000 / 60;
+        var minDt = W.fpsCap ? 1000 / W.fpsCap : 0;
         if (t - last < minDt - 1) return;
+        perf.iv.push(t - last);
+        var c0 = performance.now();
         var dt = Math.min(0.1, (t - last) / 1000); last = t; time += dt;
         for (var i = 0; i < hooks.length; i++) hooks[i](dt);
         var v = W.speed;
         trackTex.offset.y = (trackTex.offset.y + v * dt / 2.6) % 1;
         ground.material.map.offset.y = (ground.material.map.offset.y + v * dt / 2.6) % 1;
         var span = W._step * slots.length;
-        slots.forEach(function (s) {
+        for (var si = 0; si < slots.length; si++) {
+            var s = slots[si];
             s.z += v * dt;
             if (s.z > 26) place(s, s.z - span, zoneAhead);
             else { s.m.position.z = s.z; s.k.position.z = s.z; }
-        });
+        }
         var target = zoneSky, before = skyMix;
         skyMix = Math.max(0, Math.min(1, skyMix + (target ? 1 : -1) * dt * 0.6));
         if (skyMix !== before || !tmpC) applySky();
@@ -544,6 +586,8 @@
         updateBurst(dt);
         updateCamera(dt);
         renderer.render(scene, camera);
+        perf.cpu.push(performance.now() - c0);
+        perfLog(t);
     }
     W.time = function () { return time; };
 })(window);
