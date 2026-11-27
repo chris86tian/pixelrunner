@@ -179,7 +179,7 @@
         [['wall'], ['bar'], ['lava'], ['boulder'], ['brumm'], ['bat'], ['tower', 2.6], ['tower', 5.2], ['tower', 7.8], ['cart', 2.6], ['cart', 5.2]].forEach(function (d) {
             for (var i = 0; i < 2; i++) { var g = W.getObstacle(d[0], d[1] || 0); g.position.set(0, -50, 0); made.push(g); }
         });
-        var pw = ['magnet', 'x2', 'balloon', 'shield'].map(function (k) { var g = W.getPower(k); g.position.set(0, -50, 0); return g; });
+        var pw = ['magnet', 'x2', 'balloon', 'shield', 'heart'].map(function (k) { var g = W.getPower(k); g.position.set(0, -50, 0); return g; });
         slots.forEach(function (s) { s.k.visible = true; s.m.visible = true; });
         W.player.shield.visible = true; W.player.balloon.visible = true;
         try {
@@ -428,7 +428,7 @@
     };
     W.freeObstacle = function (g) { g.visible = false; (pools[g.userData.key] = pools[g.userData.key] || []).push(g); };
 
-    var POWER = { magnet: ['🧲', '#ff8a8a'], x2: ['×2', '#8ef0a8'], balloon: ['🎈', '#9ccfff'], shield: ['🛡️', '#d0a8ff'] };
+    var POWER = { magnet: ['🧲', '#ff8a8a'], x2: ['×2', '#8ef0a8'], balloon: ['🎈', '#9ccfff'], shield: ['🛡️', '#d0a8ff'], heart: ['❤️', '#ffb3c6'] };
     W.getPower = function (kind) {
         var key = 'p_' + kind, p = pools[key] = pools[key] || [];
         var g = p.pop();

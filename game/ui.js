@@ -67,48 +67,15 @@
     }
     window.addEventListener('resize', fit); fit();
 
-    /* ================= Ton ================= */
-    var actx = null, muted = false;
-    function ac() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { } return actx; }
-    function tone(f, d, type, v, w, f2) {
-        if (muted) return;
-        var a = ac(); if (!a) return;
-        try {
-            var t = a.currentTime + (w || 0), o = a.createOscillator(), g = a.createGain();
-            o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-            g.gain.setValueAtTime(v || 0.06, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d);
-            o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.02);
-        } catch (e) { }
-    }
-    function sfx(k) {
-        if (k === 'move') tone(660, 0.05, 'sine', 0.03);
-        else if (k === 'click') tone(880, 0.07, 'triangle', 0.06);
-        else if (k === 'no') { tone(220, 0.12, 'square', 0.04); tone(180, 0.14, 'square', 0.04, 0.09); }
-        else if (k === 'coin') { tone(1319, 0.06, 'square', 0.025); tone(1760, 0.12, 'square', 0.025, 0.05); }
-        else if (k === 'jump') tone(330, 0.18, 'square', 0.03, 0, 880);
-        else if (k === 'slide') tone(500, 0.2, 'sawtooth', 0.025, 0, 160);
-        else if (k === 'lane') tone(520, 0.05, 'triangle', 0.025);
-        else if (k === 'power') [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.12, 'square', 0.03, i * 0.05); });
-        else if (k === 'crash') { tone(300, 0.5, 'square', 0.05, 0, 60); tone(150, 0.6, 'sawtooth', 0.04, 0.05, 40); }
-        else if (k === 'thud') tone(140, 0.15, 'square', 0.05, 0, 70);
-        else if (k === 'shield') { tone(880, 0.3, 'sine', 0.06, 0, 220); }
-        else if (k === 'badge') [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, 0.22, 'square', 0.035, i * 0.07); });
-        else if (k === 'buy') [659, 880, 1319].forEach(function (f, i) { tone(f, 0.15, 'triangle', 0.06, i * 0.08); });
-        else if (k === 'record') [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, 0.2, 'triangle', 0.06, i * 0.1); });
-    }
-    /* kleine Chiptune-Schleife während des Laufs */
-    var music = { t: null, step: 0 };
-    var SCALE = [262, 294, 330, 392, 440, 523, 587, 659], BASS = [131, 131, 175, 196];
-    function musicOn(on) {
-        if (music.t) { clearInterval(music.t); music.t = null; }
-        if (!on || !D.music) return;
-        var mel = 3;
-        music.t = setInterval(function () {
-            if (muted || R.paused) return;
-            var s = music.step++;
-            if (s % 4 === 0) tone(BASS[(s >> 4) % 4], 0.28, 'triangle', 0.05);
-            if (s % 2 === 0 || Math.random() < 0.3) { mel = Math.max(0, Math.min(7, mel + Math.floor(Math.random() * 5) - 2)); tone(SCALE[mel] * 2, 0.1, 'square', 0.012); }
-        }, 150);
+    /* ================= Ton (audio.js) ================= */
+    var AU = window.NSAUDIO, muted = false;
+    function sfx(k) { AU.sfx(k); }
+    /* mode: 'run' (Wiese/Mine je nach Zone) | 'menu' (ruhige Titelmusik) | 'off' */
+    function musicOn(mode) {
+        if (mode === true) mode = 'run'; else if (mode === false) mode = 'menu';
+        if (!D.music || mode === 'off') { AU.music(null); return; }
+        if (mode === 'run') AU.music(R.zone ? 'mine' : 'meadow', 1);
+        else AU.music('title', 0.75);
     }
 
     var toastT = null;
@@ -176,6 +143,7 @@
     app.addEventListener('click', function (e) { var el = e.target.closest('[data-f]'); if (el) { setFocus(el); act(el); } });
     function runKey(k) { if (screen === 'run') { var before = R.lane; R.input(k); if ((k === 'left' || k === 'right') && R.lane !== before) sfx('lane'); return true; } return false; }
     document.addEventListener('keydown', function (e) {
+        AU.unlock(); if (!started2) { started2 = true; musicOn(screen === 'run' ? 'run' : 'menu'); }
         var k = e.key, c = e.keyCode;
         var dir = (k === 'ArrowUp' || c === 38) ? 'up' : (k === 'ArrowDown' || c === 40) ? 'down' : (k === 'ArrowLeft' || c === 37) ? 'left' : (k === 'ArrowRight' || c === 39) ? 'right' : null;
         if (dir) { e.preventDefault(); if (e.repeat && screen === 'run') return; if (!(screen === 'run' && !app.querySelector('.modal') && runKey(dir))) move(dir); return; }
@@ -184,7 +152,7 @@
         else if (k === 'm') toggleMute();
     }, true);
     /* Wischen (Handy/Tablet) */
-    var ts = null;
+    var ts = null, started2 = false;
     document.addEventListener('touchstart', function (e) { document.body.classList.add('touch'); var t = e.touches[0]; ts = { x: t.clientX, y: t.clientY }; }, { passive: true });
     document.addEventListener('touchend', function (e) {
         if (!ts || screen !== 'run') return;
@@ -204,7 +172,7 @@
         if (n === 'menu') { toggleMute(); return true; }
         return true;
     };
-    function toggleMute() { muted = !muted; toast(muted ? '🔇 Ton aus' : '🔊 Ton an'); }
+    function toggleMute() { muted = !muted; AU.setMuted(muted); toast(muted ? '🔇 Ton aus' : '🔊 Ton an'); }
     var modalPrev = null;
     function modal(html) {
         closeModal(); modalPrev = focused;
@@ -253,13 +221,13 @@
         ctx.keep = null;
     }
     H.prof = function (v) { D.cur = +v; save(); ctx.keep = 'prof:' + v; title(); };
-    H.music = function () { D.music = !D.music; save(); ctx.keep = 'music'; title(); };
+    H.music = function () { D.music = !D.music; save(); musicOn('menu'); ctx.keep = 'music'; title(); };
     H.help = function () {
         screen = 'help';
         show('<h2>So geht\'s</h2><div class="row grow" style="gap:18px;margin-top:16px">' +
             '<div class="card col grow"><h3>🎮 Fernbedienung</h3><div class="big">◀ ▶ Spur wechseln<br>▲ Springen<br>▼ Rutschen<br>(▼ in der Luft = schnell runter)<br>OK oder Zurück = Pause</div></div>' +
             '<div class="card col grow"><h3>🧱 Hindernisse</h3><div>Steinmauer, Lavaloch, Rollstein – <b>springen</b><br>Holzbalken, Fledermaus – <b>rutschen</b><br>Turm, Lore, Brummklotz – <b>Spur wechseln</b><br><span class="mute">Der Brummklotz hüpft – schau, wo er landet!</span></div></div>' +
-            '<div class="card col grow"><h3>⭐ Extras</h3><div class="big">🧲 Magnet zieht Gold an<br>×2 doppeltes Gold<br>🎈 Ballon – fliegen!<br>🛡️ Schild schützt einmal</div></div>' +
+            '<div class="card col grow"><h3>⭐ Extras</h3><div class="big">❤️ 2 Leben pro Lauf<br>🧲 Magnet zieht Gold an<br>×2 doppeltes Gold<br>🎈 Ballon – fliegen!<br>🛡️ Schild schützt einmal</div></div>' +
             '</div><div class="row" style="justify-content:flex-end;margin-top:16px">' + btn('Verstanden', 'title', null, { cls: 'gold', auto: true }) + '</div>', { back: title });
     };
     H.title = function () { title(); };
@@ -274,11 +242,12 @@
         var html = '<div class="hud row" style="align-items:flex-start">' +
             '<div class="box pl" style="border-left-color:' + p.color + '"><div class="k" style="color:' + p.color + '">' + esc(p.name) + '</div><div class="v" id="hScore">0</div></div>' +
             '<div class="box"><div class="k">Meter</div><div class="v" id="hDist">0 m</div></div>' +
+            '<div class="box"><div class="k">Leben</div><div class="v hearts" id="hLives"></div></div>' +
             '<div class="grow"></div><div id="hPow" class="row" style="gap:8px"></div>' +
             '<div class="box coinbox"><div class="v"><i class="cn"></i> <span id="hCoins">0</span></div></div></div>' +
             (p.runs < 3 ? '<div class="tut" id="tut">◀ ▶ Spur · ▲ Springen · ▼ Rutschen</div>' : '');
         show(html, { back: function () { pause(); } });
-        hud = { score: document.getElementById('hScore'), dist: document.getElementById('hDist'), coins: document.getElementById('hCoins'), pow: document.getElementById('hPow'), last: {} };
+        hud = { score: document.getElementById('hScore'), dist: document.getElementById('hDist'), coins: document.getElementById('hCoins'), pow: document.getElementById('hPow'), lives: document.getElementById('hLives'), last: {} };
         if (p.runs < 3) later(function () { var t = document.getElementById('tut'); if (t) t.classList.add('off'); }, 7000);
         R.start({
             onCoin: function () { sfx('coin'); },
@@ -286,13 +255,14 @@
             onSlide: function () { sfx('slide'); },
             onStumble: function () { sfx('thud'); toast('Autsch! 🧱'); },
             onShield: function () { sfx('shield'); toast('🛡️ Schild hat dich gerettet!'); },
-            onPower: function (k) { sfx('power'); toast({ magnet: '🧲 Magnet!', x2: '×2 Doppeltes Gold!', balloon: '🎈 Ab in die Luft!', shield: '🛡️ Schild!' }[k]); },
-            onCrash: function () { sfx('crash'); musicOn(false); },
-            onZone: function (z) { sfx('power'); toast(z ? '🔦 Ab in die Mine!' : '🌳 Zurück auf die Wiese!'); },
+            onPower: function (k) { sfx(k === 'heart' ? 'heart' : 'power'); toast({ magnet: '🧲 Magnet!', x2: '×2 Doppeltes Gold!', balloon: '🎈 Ab in die Luft!', shield: '🛡️ Schild!', heart: '❤️ Extra-Leben!' }[k]); },
+            onHurt: function (left) { sfx('hurt'); toast(left > 1 ? '❤️ Puh! Noch ' + left + ' Leben' : '❤️ Letztes Leben – pass auf!'); },
+            onCrash: function () { sfx('crash'); musicOn('off'); },
+            onZone: function (z) { sfx('zone'); musicOn('run'); toast(z ? '🔦 Ab in die Mine!' : '🌳 Zurück auf die Wiese!'); },
             onEnd: function (r) { runEnded(r); }
         });
-        musicOn(true);
-        toast('Los! 🏃');
+        musicOn('run'); sfx('go');
+        toast('Los! 🏃 Du hast ❤️❤️');
     }
     var hudT = 0;
     function updateHud() {
@@ -302,6 +272,7 @@
         if (l.s !== R.score) { l.s = R.score; hud.score.textContent = fmt(R.score); }
         var d = Math.floor(R.dist); if (l.d !== d) { l.d = d; hud.dist.textContent = fmt(d) + ' m'; }
         if (l.c !== R.coins) { l.c = R.coins; hud.coins.textContent = fmt(R.coins); }
+        if (l.h !== R.lives) { l.h = R.lives; var hh = ''; for (var i = 0; i < Math.max(2, R.lives); i++) hh += '<span class="' + (i < R.lives ? '' : 'lost') + '">❤️</span>'; hud.lives.innerHTML = hh; }
         var pw = R.pw, key = [pw.magnet > 0 ? Math.ceil(pw.magnet) : 0, pw.x2 > 0 ? Math.ceil(pw.x2) : 0, pw.balloon > 0 ? Math.ceil(pw.balloon) : 0, pw.shield].join(',');
         if (l.p !== key) {
             l.p = key;
@@ -315,16 +286,16 @@
     }
     function pause() {
         if (!R.on || R.dead) return;
-        R.pause(true);
+        R.pause(true); AU.duck(true);
         modal('<h2>⏸️ Pause</h2><div class="big">' + fmt(R.score) + ' Punkte · ' + fmt(Math.floor(R.dist)) + ' m · <i class="cn"></i> ' + R.coins + '</div><div class="row">' +
             btn('▶ Weiter', 'resume', null, { cls: 'gold', auto: true, style: 'flex:1;justify-content:center' }) + btn('Aufgeben', 'giveup', null, { cls: 'danger', style: 'flex:1;justify-content:center' }) + '</div>');
     }
-    function resume() { R.pause(false); }
+    function resume() { R.pause(false); AU.duck(false); }
     H.resume = function () { closeModal(); resume(); };
     H.giveup = function () {
         closeModal(); R.pause(false);
         var r = { score: R.score, dist: Math.floor(R.dist), coins: R.coins, time: R.t, stats: R.stats };
-        R.stop(); W.speed = 0; musicOn(false);
+        R.stop(); W.speed = 0; AU.duck(false); musicOn('off');
         runEnded(r);
     };
 
@@ -347,6 +318,7 @@
         screen = 'over'; ctx.lockUntil = Date.now() + 1100;
         W.camMode('over'); showAvatar(P(), rec ? 'cheer' : 'idle', 0);
         if (rec) sfx('record');
+        later(function () { musicOn('menu'); }, rec ? 1600 : 900);
         var p = P();
         var html = '<div class="shade"></div><div class="col grow" style="width:600px;justify-content:center;gap:14px;position:relative">' +
             '<h1>' + (rec ? '🏆 Neuer Rekord!' : KILL[r.killer] || 'Bumm! 💥') + '</h1>' +
@@ -444,8 +416,10 @@
     var started = false; function go() {
         if (started) return; started = true; title();
         if (W.bench) {                                  // Messmodus: läuft unverwundbar von selbst
+            AU.setMuted(true); AU.muted = false;          // Musik läuft (für die Messung), aber lautlos
             setTimeout(function () { startRun(); W.hook(function () { if (R.on) R.invuln = 0.3; }); }, 4000);
             setTimeout(function () { if (R.on) R.dist = Math.max(R.dist, 420); }, 24000);
+            setInterval(function () { console.log('AUDIO ' + AU.state()); }, 5000);
         }
     }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); setTimeout(go, 1500);

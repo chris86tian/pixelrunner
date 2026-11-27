@@ -20,7 +20,9 @@ APK herunterladen: **[PixelRunner-FireTV.apk](https://github.com/chris86tian/pix
 - **Zonen:** Bonbon-Wiese ↔ Mine (alle 450 m), mit Tageslicht, Tunnelstützen, Laternen und Lava
 - **Steuerung:** ◀ ▶ Spur · ▲ Springen · ▼ Rutschen (in der Luft: schnell runter) · OK/Zurück = Pause
 - **Hindernisse:** Steinmauer, Lavaloch, Rollstein (springen) · Holzbalken, Fledermaus (rutschen) · Turm, Lore, Brummklotz (ausweichen – der Brummklotz hüpft zwischen den Spuren!)
+- **2 Leben pro Lauf:** ein Treffer kostet ein ❤️, danach kurz unverwundbar weiter; selten gibt es ein ❤️ zum Einsammeln
 - **Extras:** 🧲 Magnet, ×2 Gold, 🎈 Ballon, 🛡️ Schild
+- **Musik & Klang:** eigene Chiptune-Stücke für Wiese, Mine und Menü (mit Schlagzeug, Bass und Echo), Soundeffekte mit steigender Tonhöhe bei Gold-Ketten – alles live mit Web Audio erzeugt
 - **Shop:** Gold sammeln, Hüte (u. a. Grubenhelm, Krone), Gesichter, Shirts, Hautfarbe kaufen
 - 2 Profile mit Rekorden, 18 Abzeichen, Duell-Modus (abwechselnd mit einer Fernbedienung)
 

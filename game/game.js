@@ -5,7 +5,7 @@
     var R = { on: false };
     G.NSRUN = R;
     var LANES = W.LANES;
-    var GRAV = 38, JUMP = 13.2, SLIDE_T = 0.72, H_STAND = 2.3, H_SLIDE = 1.0;
+    var GRAV = 37, JUMP = 15.2, SLIDE_T = 0.72, H_STAND = 2.3, H_SLIDE = 1.0;   // Sprunghöhe ≈ 3,1
     var ZONE_LEN = 450;                 // Wiese ↔ Mine alle 450 m
     var obs = [], powers = [], coins = [];
     var cb = {};
@@ -32,6 +32,7 @@
         R.t = 0; R.dist = 0; R.speed = 14; R.coins = 0; R.score = 0; R.zone = 0;
         R.lane = 1; R.x = 0; R.y = 0; R.vy = 0; R.slide = 0; R.ground = true; R.slideQueued = false;
         R.pw = { magnet: 0, x2: 0, balloon: 0, shield: 0 };
+        R.lives = 2; R.maxLives = 3;            // ein Leben extra
         R.stats = { jumps: 0, slides: 0, magnetCoins: 0, balloons: 0, shieldSaves: 0, stumbles: 0, powers: 0, passed: {}, mine: 0 };
         R.deadT = 0; R.invuln = 0; R.prevLane = 1;
         W.resetZone();
@@ -72,7 +73,7 @@
         return len;
     }
     function addCoinLine(lane, z, n, y) { for (var i = 0; i < n; i++) coins.push({ x: LANES[lane], y: y || 1.0, z: z - i * 2.2, on: true }); }
-    function addCoinArc(lane, z) { for (var i = 0; i < 7; i++) { var f = i / 6; coins.push({ x: LANES[lane], y: 1.0 + Math.sin(f * Math.PI) * 2.0, z: z + 5 - f * 10, on: true }); } }
+    function addCoinArc(lane, z) { for (var i = 0; i < 7; i++) { var f = i / 6; coins.push({ x: LANES[lane], y: 1.0 + Math.sin(f * Math.PI) * 2.6, z: z + 6 - f * 12, on: true }); } }
     function spawnRow(z) {
         var diff = Math.min(1, R.t / 100), zone = zoneOf(R.dist - z);
         if (R.pw.balloon > 1.5) {                // im Ballon: Gold in der Luft
@@ -101,7 +102,7 @@
         if (n < 3 && Math.random() < 0.75) addCoinLine(lanes[n], z + 2, 5 + Math.floor(Math.random() * 4));
         if (R.dist > nextPower && n < 3) {
             var pl = lanes[n];
-            var kind = pick(['magnet', 'x2', 'balloon', 'shield', 'magnet', 'x2']);
+            var kind = R.lives < 2 && Math.random() < 0.45 ? 'heart' : pick(['magnet', 'x2', 'balloon', 'shield', 'magnet', 'x2']);
             var g = W.getPower(kind); g.position.set(LANES[pl], 1.3, z - 7);
             powers.push({ kind: kind, lane: pl, z: z - 7, g: g });
             nextPower = R.dist + rnd(350, 600);
@@ -187,6 +188,14 @@
                     cb.onShield && cb.onShield();
                     continue;
                 }
+                if (R.lives > 1) {                                   // Extra-Leben verbrauchen und weiterlaufen
+                    R.lives--; R.invuln = 2.2; o.gone = true; o.g.visible = false; R.stats.livesLost = (R.stats.livesLost || 0) + 1;
+                    R.t = Math.max(0, R.t - 10);                      // nach dem Treffer etwas langsamer
+                    R.slide = 0; if (R.y > 0) { R.vy = Math.max(R.vy, 4); }
+                    W.burst(R.x, 1.4, -0.3, ['#ff6b8b', '#ffffff', '#ffd23f'], 30, 6); W.shake(0.9);
+                    cb.onHurt && cb.onHurt(R.lives, o.type);
+                    continue;
+                }
                 die(o.type); return;
             }
         }
@@ -208,6 +217,7 @@
             if (Math.abs(LANES[pw.lane] - R.x) < 1.1 && Math.abs(pw.z) < 1.0 && R.y < 2.4) {
                 pw.g.visible = false; R.stats.powers++;
                 if (pw.kind === 'shield') R.pw.shield = 1;
+                else if (pw.kind === 'heart') R.lives = Math.min(R.maxLives, R.lives + 1);
                 else if (pw.kind === 'balloon') { R.pw.balloon = 6; R.stats.balloons++; R.slide = 0; }
                 else R.pw[pw.kind] = 10;
                 W.burst(LANES[pw.lane], 1.3, pw.z, ['#ffffff', '#60a5fa', '#ffd23f'], 20, 5);

@@ -146,3 +146,6 @@ body.touch [data-f].f { outline: none; transform: none; }
 .btn, .card, .hud .box, .pw, .tut, #toast, #badge, .modal .card, .chip { image-rendering: pixelated; }
 .logo { font-size: 112px; letter-spacing: 2px; }
 #stage { background: #7cc8ff; }
+
+.hearts { font-size: 26px; letter-spacing: 2px; }
+.hearts .lost { filter: grayscale(1); opacity: .35; }
