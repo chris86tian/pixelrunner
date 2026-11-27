@@ -43,7 +43,19 @@
         gold: ['#ffd23f', '#ffc61a', '#ffe066', '#f0b400'],
         lava: ['#ff5a1f', '#ff7b1a', '#ffb31a', '#e8400f', '#ffd166'],
         iron: ['#5b6170', '#4f5562', '#676d7c', '#454a56'],
-        sand: ['#e6c98a', '#dcbc78', '#efd59c', '#d4b06a']
+        sand: ['#e6c98a', '#dcbc78', '#efd59c', '#d4b06a'],
+        nightgrass: ['#3b1f6b', '#43237a', '#331a5e', '#4a2a85'],
+        nightsoil: ['#2a1640', '#321a4c', '#231236', '#3a2056'],
+        nightwood: ['#4b2e6e', '#40265f', '#563580', '#36204f'],
+        nightleaves: ['#a64dff', '#9136f0', '#b866ff', '#7f2bd6'],
+        crystal: ['#7c3aed', '#8b5cf6', '#a78bfa', '#6d28d9', '#c4b5fd'],
+        basalt: ['#2b2540', '#332c4b', '#241f36', '#3a3254'],
+        magma2: ['#ff2fa0', '#ff4fb8', '#ff7ad0', '#d81b84', '#ffb3e6'],
+        nightsand: ['#6b4f9e', '#5f4590', '#7a5cae', '#54398a'],
+        mushcap: ['#ff3fa4', '#f0308f', '#ff5cb5', '#d9267f'],
+        scale: ['#1fb5a5', '#18a094', '#26c9b7', '#138b80'],
+        belly: ['#ffcf5a', '#f5bd3a', '#ffdc7a'],
+        wing: ['#ff8a3d', '#f97316', '#ffa25c', '#e8650f']
     };
     var GEN = {
         grass: function (g, r) { noise(g, 16, 16, PAL.grass, r); var fl = ['#ff7ab8', '#ffe14d', '#ffffff', '#b794ff']; for (var i = 0; i < 4; i++) { var x = Math.floor(r() * 15), y = Math.floor(r() * 15); px(g, x, y, fl[i]); } },
@@ -84,6 +96,26 @@
             g.fillStyle = '#ffb703'; g.fillRect(3, 6, 3, 2); g.fillRect(10, 6, 3, 2); g.fillStyle = '#fff3b0'; g.fillRect(4, 6, 1, 1); g.fillRect(11, 6, 1, 1);
             g.fillStyle = '#2a1a4a'; g.fillRect(4, 11, 8, 2); g.fillStyle = '#ffffff'; g.fillRect(5, 11, 1, 1); g.fillRect(8, 11, 1, 1); g.fillRect(10, 11, 1, 1);
         },
+        nightgrass: function (g, r) { noise(g, 16, 16, PAL.nightgrass, r); var gl = ['#5ef2ff', '#ff6bd6', '#c4b5fd']; for (var i = 0; i < 5; i++) px(g, Math.floor(r() * 16), Math.floor(r() * 16), gl[i % 3]); },
+        nightsoil: function (g, r) { noise(g, 16, 16, PAL.nightsoil, r); },
+        nightSide: function (g, r) { noise(g, 16, 16, PAL.nightsoil, r); noise(g, 16, 4, PAL.nightgrass, r); g.fillStyle = '#5ef2ff'; for (var x = 1; x < 16; x += 5) g.fillRect(x, 4, 1, 1); },
+        nightwood: function (g, r) { for (var x = 0; x < 16; x++) { var c = PAL.nightwood[(x * 3 + Math.floor(r() * 2)) % 4]; for (var y = 0; y < 16; y++) px(g, x, y, r() < 0.15 ? pick(PAL.nightwood) : c); } },
+        nightleaves: function (g, r) { noise(g, 16, 16, PAL.nightleaves, r); for (var i = 0; i < 10; i++) px(g, Math.floor(r() * 16), Math.floor(r() * 16), '#f5d0ff'); },
+        nightplank: function (g, r) { noise(g, 16, 16, ['#5b3a8c', '#52337f', '#664299', '#48296f'], r); g.fillStyle = '#2a1640'; for (var y = 3; y < 16; y += 4) g.fillRect(0, y, 16, 1); g.fillStyle = '#5ef2ff'; g.fillRect(2, 1, 1, 1); g.fillRect(12, 9, 1, 1); },
+        crystal: function (g, r) { noise(g, 16, 16, PAL.crystal, r); g.fillStyle = '#ede9fe'; for (var i = 0; i < 16; i += 5) { g.fillRect(i, 15 - i, 2, 1); } g.fillStyle = '#4c1d95'; g.fillRect(0, 15, 16, 1); g.fillRect(15, 0, 1, 16); },
+        crystalBrick: function (g, r) { noise(g, 16, 16, PAL.crystal, r); g.fillStyle = '#3b1478'; for (var y = 0; y < 16; y += 4) { g.fillRect(0, y + 3, 16, 1); var off = (y / 4) % 2 ? 4 : 0; for (var x = off; x < 16; x += 8) g.fillRect(x, y, 1, 3); } },
+        basalt: function (g, r) { noise(g, 16, 16, PAL.basalt, r); for (var i = 0; i < 3; i++) { var x = Math.floor(r() * 14), y = Math.floor(r() * 14); px(g, x, y, '#ff4fb8'); px(g, x + 1, y + 1, '#ff4fb8'); } },
+        basaltCobble: function (g, r) {
+            g.fillStyle = '#1b1729'; g.fillRect(0, 0, 16, 16);
+            for (var i = 0; i < 9; i++) { var x = (i % 3) * 5 + Math.floor(r() * 2), y = Math.floor(i / 3) * 5 + Math.floor(r() * 2); for (var yy = 0; yy < 4; yy++) for (var xx = 0; xx < 4; xx++) px(g, (x + xx) % 16, (y + yy) % 16, pick(PAL.basalt)); px(g, x, y, '#6d5fa0'); }
+        },
+        magma2: function (g, r) { noise(g, 16, 16, PAL.magma2, r); for (var i = 0; i < 10; i++) px(g, Math.floor(r() * 16), Math.floor(r() * 16), '#fff0fb'); },
+        nightsand: function (g, r) { noise(g, 16, 16, PAL.nightsand, r); for (var i = 0; i < 4; i++) px(g, Math.floor(r() * 16), Math.floor(r() * 16), '#c4b5fd'); },
+        mushcap: function (g, r) { noise(g, 16, 16, PAL.mushcap, r); g.fillStyle = '#ffe4f3'; [[3, 3], [10, 5], [6, 10], [13, 12]].forEach(function (p) { g.fillRect(p[0], p[1], 2, 2); }); },
+        mushstem: function (g, r) { noise(g, 16, 16, ['#e9dcff', '#dccbff', '#f3ebff'], r); },
+        scale: function (g, r) { noise(g, 16, 16, PAL.scale, r); g.fillStyle = '#0d6e66'; for (var y = 0; y < 16; y += 4) for (var x = (y % 8 ? 2 : 0); x < 16; x += 4) g.fillRect(x, y + 3, 3, 1); },
+        belly: function (g, r) { noise(g, 16, 16, PAL.belly, r); g.fillStyle = '#d99a1e'; for (var y = 3; y < 16; y += 4) g.fillRect(0, y, 16, 1); },
+        wing: function (g, r) { noise(g, 16, 16, PAL.wing, r); g.fillStyle = '#9a3a0b'; g.fillRect(0, 0, 1, 16); g.fillRect(5, 0, 1, 16); g.fillRect(10, 0, 1, 16); },
         brummSide: function (g, r) { noise(g, 16, 16, ['#7c5cc4', '#6d4fb3', '#8a6ad1', '#5f43a0'], r); },
         batBody: function (g, r) { noise(g, 16, 16, ['#5b3f8c', '#4c3478', '#6a4aa0'], r); g.fillStyle = '#ffe14d'; g.fillRect(4, 5, 2, 2); g.fillRect(10, 5, 2, 2); g.fillStyle = '#ffffff'; g.fillRect(6, 10, 1, 2); g.fillRect(9, 10, 1, 2); }
     };
@@ -101,7 +133,12 @@
         texCache[key] = t;
         return t;
     }
+    var theme = 'bonbon';
+    var NAMEMAP = { never: { brick: 'crystalBrick', log: 'nightwood', plank: 'nightplank', soil: 'nightsoil', grass: 'nightgrass', grassSide: 'nightSide',
+        ore: 'crystal', iron: 'basalt', lava: 'magma2', stone: 'basalt', cobble: 'basaltCobble', leaves: 'nightleaves' } };
+    function N(name) { var m = NAMEMAP[theme]; return (m && m[name]) || name; }
     function mat(name, rx, ry, color, emissive) {
+        name = N(name);
         var key = name + ':' + (rx || 1) + 'x' + (ry || 1) + ':' + (color || '') + ':' + (emissive || '');
         if (matCache[key]) return matCache[key];
         var m = new T.MeshLambertMaterial({ map: tex(name, rx, ry), color: color || 0xffffff });
@@ -162,6 +199,7 @@
         geo.box = new T.BoxGeometry(1, 1, 1);
         buildTrack();
         buildSlots();
+        buildDragon();
         buildClouds();
         buildCoins();
         buildBurst();
@@ -175,48 +213,83 @@
     };
     /* Alles einmal erzeugen und auf die Grafikkarte laden, damit es beim ersten Auftauchen nicht hakt */
     function prewarm() {
-        var made = [];
-        [['wall'], ['bar'], ['lava'], ['boulder'], ['brumm'], ['bat'], ['tower', 2.6], ['tower', 5.2], ['tower', 7.8], ['cart', 2.6], ['cart', 5.2]].forEach(function (d) {
-            for (var i = 0; i < 2; i++) { var g = W.getObstacle(d[0], d[1] || 0); g.position.set(0, -50, 0); made.push(g); }
-        });
         var pw = ['magnet', 'x2', 'balloon', 'shield', 'heart'].map(function (k) { var g = W.getPower(k); g.position.set(0, -50, 0); return g; });
-        slots.forEach(function (s) { s.k.visible = true; s.m.visible = true; });
         W.player.shield.visible = true; W.player.balloon.visible = true;
-        try {
-            ['grass', 'stone'].forEach(function (n) { renderer.initTexture(tex(n, 154, 154)); });
-            renderer.compile(scene, camera);
-            renderer.render(scene, camera);
-        } catch (e) { }
-        made.forEach(function (g) { W.freeObstacle(g); });
+        W.setTheme('bonbon');
         pw.forEach(function (g) { W.freePower(g); });
-        slots.forEach(function (s) { s.m.visible = s.zone === 0; s.k.visible = s.zone === 1; });
         W.player.shield.visible = false; W.player.balloon.visible = false;
     }
+    /* alle Kulissen, Hindernisse und Texturen der aktuellen Welt erzeugen und Shader kompilieren */
+    function prewarmTheme() {
+        var made = [], list = [['wall'], ['bar'], ['lava'], ['boulder'], ['brumm'], ['bat'], ['tower', 2.6], ['tower', 5.2], ['tower', 7.8], ['cart', 2.6], ['cart', 5.2]];
+        if (theme === 'never') list.push(['fire']);
+        list.forEach(function (d) { for (var i = 0; i < 2; i++) { var g = W.getObstacle(d[0], d[1] || 0); g.position.set(0, -50, 0); made.push(g); } });
+        var shown = [];
+        slots.forEach(function (s) { [0, 1].forEach(function (z) { var g = slotItem(s, theme, z); if (!g.visible) { g.visible = true; shown.push(g); } }); });
+        var dv = dragon && dragon.g.visible; if (dragon) dragon.g.visible = true;
+        try {
+            THEMES[theme].zones.forEach(function (z) { renderer.initTexture(tex(z.ground, 154, 154)); });
+            renderer.initTexture(trackTex);
+            renderer.compile(scene, camera);
+        } catch (e) { }
+        if (dragon) dragon.g.visible = dv;
+        shown.forEach(function (g) { g.visible = false; });
+        made.forEach(function (g) { W.freeObstacle(g); });
+    }
 
-    function trackCanvas() {
-        var c = canvasOf(48, 16), g = c.getContext('2d');
-        GEN.sand(g, rng(3));
-        var c2 = canvasOf(16, 16); GEN.cobble(c2.getContext('2d'), rng(5)); g.drawImage(c2, 16, 0);
-        var c3 = canvasOf(16, 16); GEN.plank(c3.getContext('2d'), rng(9)); g.drawImage(c3, 32, 0);
-        g.fillStyle = '#3b3346'; g.fillRect(15, 0, 1, 16); g.fillRect(31, 0, 1, 16);
+    /* ================= Welten (Themes) ================= */
+    var THEMES = {
+        bonbon: {
+            lanes: ['sand', 'cobble', 'plank'], hemi: [0xffffff, 0x6b7a5a],
+            zones: [{ sky: '#7cc8ff', fogN: 70, fogF: 190, hemi: 1.0, sun: 0.7, ground: 'grass', clouds: true },
+                    { sky: '#1b1530', fogN: 22, fogF: 120, hemi: 0.62, sun: 0.25, ground: 'stone', clouds: false }]
+        },
+        never: {
+            lanes: ['nightsand', 'basaltCobble', 'nightplank'], hemi: [0xd8c2ff, 0x3a1f5c], stars: true,
+            zones: [{ sky: '#2a1450', fogN: 50, fogF: 175, hemi: 0.95, sun: 0.35, ground: 'nightgrass', clouds: false },
+                    { sky: '#12071f', fogN: 40, fogF: 150, hemi: 0.8, sun: 0.2, ground: 'basalt', clouds: false }]
+        }
+    };
+    var trackTexs = {}, trackMesh = null, curbs = [], stars = null, moon = null;
+    function trackCanvas(th) {
+        var c = canvasOf(48, 16), g = c.getContext('2d'), L = THEMES[th].lanes;
+        L.forEach(function (n, i) { var c2 = canvasOf(16, 16); GEN[n](c2.getContext('2d'), rng(3 + i * 4)); g.drawImage(c2, i * 16, 0); });
+        g.fillStyle = th === 'never' ? '#5ef2ff' : '#3b3346'; g.fillRect(15, 0, 1, 16); g.fillRect(31, 0, 1, 16);
         return c;
+    }
+    function trackTexFor(th) {
+        if (trackTexs[th]) return trackTexs[th];
+        var t = new T.CanvasTexture(trackCanvas(th));
+        t.magFilter = T.NearestFilter; t.minFilter = T.NearestMipmapLinearFilter;
+        t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 100);
+        return (trackTexs[th] = t);
     }
     function buildTrack() {
         var g = new T.Group();
-        trackTex = new T.CanvasTexture(trackCanvas());
-        trackTex.magFilter = T.NearestFilter; trackTex.minFilter = T.NearestMipmapLinearFilter;
-        trackTex.wrapS = trackTex.wrapT = T.RepeatWrapping; trackTex.repeat.set(1, 100);
-        var track = new T.Mesh(new T.PlaneGeometry(7.8, 260), new T.MeshLambertMaterial({ map: trackTex }));
-        track.rotation.x = -Math.PI / 2; track.position.set(0, 0.01, -110); g.add(track);
+        trackTex = trackTexFor('bonbon');
+        trackMesh = new T.Mesh(new T.PlaneGeometry(7.8, 260), new T.MeshLambertMaterial({ map: trackTex }));
+        trackMesh.rotation.x = -Math.PI / 2; trackMesh.position.set(0, 0.01, -110); g.add(trackMesh);
         box(g, 8.8, 0.4, 260, 0, -0.21, -110, lam(0x3b3346));
         var curb = mat('brick', 1, 200);
-        box(g, 0.6, 0.6, 260, -4.2, 0.28, -110, curb); box(g, 0.6, 0.6, 260, 4.2, 0.28, -110, curb);
+        curbs.push(box(g, 0.6, 0.6, 260, -4.2, 0.28, -110, curb)); curbs.push(box(g, 0.6, 0.6, 260, 4.2, 0.28, -110, curb));
         ground = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshLambertMaterial({ map: tex('grass', 154, 154) }));
         ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.3, -120); g.add(ground);
         scene.add(g);
+        // Sterne und Mond (nur Neverland)
+        var n = 260, sg = new T.BufferGeometry(), sp = new Float32Array(n * 3);
+        for (var i = 0; i < n; i++) { var a = Math.random() * Math.PI * 2, e = rnd(0.12, 1.2), r = 200; sp[i * 3] = Math.cos(a) * Math.cos(e) * r; sp[i * 3 + 1] = Math.sin(e) * r * 0.6 + 10; sp[i * 3 + 2] = Math.sin(a) * Math.cos(e) * r; }
+        sg.setAttribute('position', new T.BufferAttribute(sp, 3));
+        stars = new T.Points(sg, new T.PointsMaterial({ color: 0xf5e9ff, size: 1.6, sizeAttenuation: false, fog: false }));
+        stars.visible = false; stars.frustumCulled = false; scene.add(stars);
+        var mc = canvasOf(16, 16), mg = mc.getContext('2d');
+        for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) { var dx = x - 7.5, dy = y - 7.5; if (dx * dx + dy * dy < 56) px(mg, x, y, (dx * dx + dy * dy < 30) ? '#f3e8ff' : '#dcc7ff'); }
+        [[5, 5], [9, 9], [10, 4]].forEach(function (p) { px(mg, p[0], p[1], '#b9a2e8'); px(mg, p[0] + 1, p[1], '#b9a2e8'); });
+        var mt = new T.CanvasTexture(mc); mt.magFilter = T.NearestFilter; mt.minFilter = T.NearestFilter;
+        moon = new T.Sprite(new T.SpriteMaterial({ map: mt, fog: false, transparent: true }));
+        moon.scale.set(34, 34, 1); moon.visible = false; scene.add(moon);
     }
 
-    /* ---------- Kulissen: je Platz ein Wiesen- und ein Minen-Modell ---------- */
+    /* ---------- Kulissen je Welt und Zone ---------- */
     function meadowItem(side) {
         var g = new T.Group(), r = Math.random();
         if (r < 0.4) {                     // Bonbon-Stufenbaum
@@ -240,38 +313,81 @@
             cube(g, 2 * B, 2 * B, 2 * B, 0, B, 0, 'ore');
             cube(g, B, B, B, 0.4, 2.5 * B, 0.2, 'ore');
         }
-        g.userData.side = side;
         return g;
     }
     function mineItem(len) {
         var g = new T.Group(), d = len;
-        cube(g, 3 * B, 7 * B, d, -4.6 - 1.5 * B, 3.5 * B, 0, 'stone');          // Felswände
+        cube(g, 3 * B, 7 * B, d, -4.6 - 1.5 * B, 3.5 * B, 0, 'stone');
         cube(g, 3 * B, 7 * B, d, 4.6 + 1.5 * B, 3.5 * B, 0, 'stone');
         if (Math.random() < 0.35) cube(g, B, B, B, -4.9, rnd(1, 5), rnd(-d / 3, d / 3), 'ore');
         if (Math.random() < 0.35) cube(g, B, B, B, 4.9, rnd(1, 5), rnd(-d / 3, d / 3), 'ore');
-        cube(g, 0.7, 7.8, 0.7, -4.3, 3.9, 0, 'log'); cube(g, 0.7, 7.8, 0.7, 4.3, 3.9, 0, 'log');  // Stützbalken (hoch genug für die Kamera)
+        cube(g, 0.7, 7.8, 0.7, -4.3, 3.9, 0, 'log'); cube(g, 0.7, 7.8, 0.7, 4.3, 3.9, 0, 'log');
         cube(g, 9.4, 0.7, 0.7, 0, 8.0, 0, 'log');
-        box(g, 0.4, 0.4, 0.4, -3.6, 7.45, 0, lam(0xffd166, 0xffb703)); box(g, 0.4, 0.4, 0.4, 3.6, 7.45, 0, lam(0xffd166, 0xffb703));   // Laternen an den Seiten
-        if (Math.random() < 0.3) { var lv = cube(g, 2.6, 0.12, d * 0.6, (Math.random() < 0.5 ? -1 : 1) * 6.0, 0.06, 0, 'lava', { emissive: 0xff6a00 }); }
+        box(g, 0.4, 0.4, 0.4, -3.6, 7.45, 0, lam(0xffd166, 0xffb703)); box(g, 0.4, 0.4, 0.4, 3.6, 7.45, 0, lam(0xffd166, 0xffb703));
+        if (Math.random() < 0.3) cube(g, 2.6, 0.12, d * 0.6, (Math.random() < 0.5 ? -1 : 1) * 6.0, 0.06, 0, 'lava', { emissive: 0xff6a00 });
         return g;
+    }
+    function nebelItem(side) {              // Neverland: Nebelwald
+        var g = new T.Group(), r = Math.random();
+        if (r < 0.32) {                    // Leuchtpilz
+            var h = rnd(2, 4.5);
+            cube(g, 0.8, h, 0.8, 0, h / 2, 0, 'mushstem');
+            cube(g, 3.4, 1.0, 3.4, 0, h + 0.4, 0, 'mushcap', { emissive: 0x9d1a63 });
+            cube(g, 2.2, 0.6, 2.2, 0, h + 1.1, 0, 'mushcap', { emissive: 0x9d1a63 });
+        } else if (r < 0.55) {             // Kristallgruppe
+            cube(g, 1.2, 3.2, 1.2, 0, 1.6, 0, 'crystal', { emissive: 0x5b21b6 });
+            cube(g, 0.9, 2.0, 0.9, 1.0, 1.0, 0.4, 'crystal', { emissive: 0x5b21b6 });
+            cube(g, 0.7, 1.4, 0.7, -0.9, 0.7, -0.3, 'crystal', { emissive: 0x5b21b6 });
+        } else if (r < 0.8) {              // lila Stufenbaum
+            var th = rnd(2, 3.5);
+            cube(g, 0.7, th, 0.7, 0, th / 2, 0, 'log');
+            cube(g, 3.6, 1.0, 3.6, 0, th + 0.5, 0, 'leaves', { emissive: 0x3d0a6b });
+            cube(g, 2.4, 1.0, 2.4, 0, th + 1.5, 0, 'leaves', { emissive: 0x3d0a6b });
+            cube(g, 1.2, 1.0, 1.2, 0, th + 2.5, 0, 'leaves', { emissive: 0x3d0a6b });
+        } else {                           // schwebende Insel
+            var y0 = rnd(6, 10);
+            cube(g, 4 * B, B, 4 * B, 0, y0, 0, 'soil', { top: 'grass', side: 'grassSide' });
+            cube(g, 2 * B, B, 2 * B, 0, y0 - B, 0, 'soil');
+            cube(g, 0.8, 1.6, 0.8, 0.6, y0 + 1.3, 0.3, 'crystal', { emissive: 0x5b21b6 });
+        }
+        return g;
+    }
+    function schluchtItem(len) {            // Neverland: Drachenschlucht (offen nach oben – der Drache fliegt darüber)
+        var g = new T.Group(), d = len, hL = rnd(6, 11) * B, hR = rnd(6, 11) * B;
+        cube(g, 4 * B, hL, d, -4.8 - 2 * B, hL / 2, 0, 'stone');
+        cube(g, 4 * B, hR, d, 4.8 + 2 * B, hR / 2, 0, 'stone');
+        if (Math.random() < 0.5) cube(g, 0.9, rnd(2, 4), 0.9, (Math.random() < 0.5 ? -1 : 1) * 5.2, 1.5, rnd(-d / 3, d / 3), 'crystal', { emissive: 0x5b21b6 });
+        if (Math.random() < 0.35) cube(g, 2.4, 0.12, d * 0.6, (Math.random() < 0.5 ? -1 : 1) * 6.0, 0.06, 0, 'lava', { emissive: 0xd81b84 });
+        return g;
+    }
+    var ITEMS = { bonbon: [meadowItem, mineItem], never: [nebelItem, schluchtItem] };
+    function slotItem(s, th, zone) {
+        var key = th + zone;
+        if (!s.items[key]) {
+            var keep = theme; theme = th;                      // Materialnamen passend zur Welt
+            var g = zone ? ITEMS[th][1](W._step) : ITEMS[th][0](s.side);
+            theme = keep;
+            g.userData.side = s.side; g.visible = false; scene.add(g);
+            s.items[key] = g;
+        }
+        return s.items[key];
     }
     function buildSlots() {
         var n = TV ? 20 : 26, step = 264 / n;
+        W._step = step;
         for (var i = 0; i < n; i++) {
-            var side = i % 2 ? 1 : -1;
-            var s = { m: meadowItem(side), k: mineItem(step), z: 20 - i * step, zone: 0 };
-            scene.add(s.m); scene.add(s.k);
+            var s = { items: {}, side: i % 2 ? 1 : -1, z: 20 - i * step, zone: 0, cur: null };
             place(s, s.z, 0);
             slots.push(s);
         }
-        W._step = step;
     }
     function place(s, z, zone) {
         s.z = z; s.zone = zone;
-        s.m.visible = zone === 0; s.k.visible = zone === 1;
-        s.m.position.set(s.m.userData.side * rnd(7.5, 16), 0, z);
-        s.m.rotation.y = Math.floor(Math.random() * 4) * Math.PI / 2;
-        s.k.position.set(0, 0, z);
+        if (s.cur) s.cur.visible = false;
+        var g = s.cur = slotItem(s, theme, zone);
+        g.visible = true;
+        if (zone === 0) { g.position.set(s.side * rnd(7.5, 16), 0, z); g.rotation.y = Math.floor(Math.random() * 4) * Math.PI / 2; }
+        else g.position.set(0, 0, z);
     }
     W.setZoneAhead = function (z) { zoneAhead = z; };
     W.setZone = function (z) { zoneSky = z; };
@@ -279,6 +395,19 @@
         zoneAhead = 0; zoneSky = 0; skyMix = 0;
         slots.forEach(function (s) { place(s, s.z, 0); });
         applySky();
+    };
+    /* Welt wechseln: 'bonbon' | 'never' */
+    W.setTheme = function (th) {
+        if (!THEMES[th]) th = 'bonbon';
+        if (th === theme && W._themeReady) return;
+        theme = th; W._themeReady = true; W.theme = th;
+        trackTex = trackTexFor(th); trackMesh.material.map = trackTex; trackMesh.material.needsUpdate = true;
+        var cm = mat('brick', 1, 200); curbs.forEach(function (c) { c.material = cm; });
+        hemi.color.set(THEMES[th].hemi[0]); hemi.groundColor.set(THEMES[th].hemi[1]);
+        stars.visible = moon.visible = !!THEMES[th].stars;
+        ground.material.userData.t = null;
+        W.resetZone();
+        prewarmTheme();
     };
 
     function buildClouds() {
@@ -303,19 +432,93 @@
         clouds.instanceMatrix.needsUpdate = true;
     }
 
-    /* ---------- Himmel/Licht je Zone ---------- */
-    var SKY = [{ sky: '#7cc8ff', fogN: 70, fogF: 190, hemi: 1.0, sun: 0.7 }, { sky: '#1b1530', fogN: 22, fogF: 120, hemi: 0.62, sun: 0.25 }];
+    /* ---------- Himmel/Licht je Welt und Zone ---------- */
     var tmpC = null;
     function applySky() {
         if (!tmpC) tmpC = new T.Color();
-        var a = SKY[0], b = SKY[1], k = skyMix;
+        var Z = THEMES[theme].zones, a = Z[0], b = Z[1], k = skyMix;
         tmpC.set(a.sky).lerp(col(b.sky), k);
         scene.background.copy(tmpC); scene.fog.color.copy(tmpC);
         scene.fog.near = lerp(a.fogN, b.fogN, k); scene.fog.far = lerp(a.fogF, b.fogF, k);
         hemi.intensity = lerp(a.hemi, b.hemi, k); sun.intensity = lerp(a.sun, b.sun, k);
-        clouds.visible = k < 0.6;
-        var gm = ground.material, want = k > 0.5 ? 'stone' : 'grass';
+        clouds.visible = (k < 0.5 ? a : b).clouds;
+        var gm = ground.material, want = (k > 0.5 ? b : a).ground;
         if (gm.userData.t !== want) { gm.map = tex(want, 154, 154); gm.userData.t = want; gm.needsUpdate = true; }
+    }
+
+    /* ================= Der Drache (eigene Figur: türkis, goldener Bauch, orange Flügel) ================= */
+    var dragon = null, DS = 1.8;      // Größe des Drachen
+    function buildDragon() {
+        var keep = theme; theme = 'bonbon';
+        var d = new T.Group(), body = new T.Group(); d.add(body);
+        // eigene, leicht leuchtende Materialien: Farben bleiben auch in der dunklen Schlucht klar erkennbar
+        function glowMat(name, e, k) { var t = tex(name, 1, 1); return new T.MeshLambertMaterial({ map: t, emissive: col(e), emissiveMap: t, emissiveIntensity: k, fog: false }); }
+        var S = glowMat('scale', 0x26c9b7, 0.55), Bm = glowMat('belly', 0xffcf5a, 0.6), Wm = glowMat('wing', 0xff8a3d, 0.7);
+        box(body, 2.4, 1.8, 4.6, 0, 0, 0, S); box(body, 2.0, 0.3, 3.8, 0, -0.95, 0.1, Bm);
+        [-1, 0, 1].forEach(function (i) { box(body, 0.3, 0.5, 0.5, 0, 1.1, i * 1.2, lam(0xffcf5a)); });          // Rückenzacken
+        var neck = new T.Group(); neck.position.set(0, 0.5, 2.2); body.add(neck);
+        box(neck, 1.2, 1.2, 1.8, 0, 0.5, 0.8, S);
+        var head = new T.Group(); head.position.set(0, 0.9, 1.9); neck.add(head);
+        box(head, 1.7, 1.3, 1.6, 0, 0, 0, S);
+        box(head, 1.2, 0.6, 1.2, 0, -0.15, 1.2, S);                                                      // Schnauze oben
+        var jaw = new T.Group(); jaw.position.set(0, -0.5, 0.6); head.add(jaw);
+        box(jaw, 1.1, 0.3, 1.3, 0, 0, 0.55, Bm);
+        box(head, 0.38, 0.38, 0.1, -0.45, 0.22, 0.81, lam(0xffffff, 0xffffff)); box(head, 0.38, 0.38, 0.1, 0.45, 0.22, 0.81, lam(0xffffff, 0xffffff));   // große freundliche Augen
+        box(head, 0.18, 0.2, 0.12, -0.42, 0.2, 0.84, lam(0x1f1f1f)); box(head, 0.18, 0.2, 0.12, 0.48, 0.2, 0.84, lam(0x1f1f1f));
+        box(head, 0.25, 0.7, 0.25, -0.55, 0.9, -0.4, lam(0xfff1c9, 0x9c8a6a)); box(head, 0.25, 0.7, 0.25, 0.55, 0.9, -0.4, lam(0xfff1c9, 0x9c8a6a));     // Hörner
+        box(head, 0.32, 0.32, 0.12, 0, 0.55, 0.78, lam(0xff3fa4, 0xff3fa4));                                                                      // Markenzeichen: rosa Stirn-Edelstein
+        box(head, 0.12, 0.12, 0.05, -0.3, 0.05, 1.81, lam(0x0d6e66)); box(head, 0.12, 0.12, 0.05, 0.3, 0.05, 1.81, lam(0x0d6e66));                   // Nüstern
+        var glow = box(head, 0.7, 0.4, 0.2, 0, -0.35, 1.85, lam(0xff8a3d, 0xff6a00)); glow.visible = false;
+        function wing(sx) {
+            var w = new T.Group(); w.position.set(sx * 1.2, 0.6, 0.4); body.add(w);
+            box(w, 3.2, 0.3, 0.4, sx * 1.6, 0, 0.9, S);
+            box(w, 3.2, 0.12, 2.6, sx * 1.6, 0, -0.5, Wm);
+            var tip = new T.Group(); tip.position.set(sx * 3.2, 0, 0); w.add(tip);
+            box(tip, 2.6, 0.25, 0.35, sx * 1.3, 0, 0.6, S); box(tip, 2.6, 0.1, 2.0, sx * 1.3, 0, -0.5, Wm);
+            return { w: w, tip: tip };
+        }
+        var wl = wing(-1), wr = wing(1);
+        var tail = [], parent = body, z0 = -2.3;
+        for (var i = 0; i < 5; i++) {
+            var seg = new T.Group(); seg.position.set(0, 0, i ? -1.1 : z0); parent.add(seg);
+            var sz = 1.2 - i * 0.18; box(seg, sz, sz * 0.8, 1.2, 0, 0, -0.6, S);
+            if (i === 4) box(seg, 0.9, 0.15, 0.7, 0, 0, -1.3, lam(0xff8a3d));
+            tail.push(seg); parent = seg;
+        }
+        [-0.8, 0.8].forEach(function (x) { box(body, 0.5, 0.7, 0.6, x, -1.1, 1.3, S); box(body, 0.5, 0.7, 0.6, x, -1.1, -1.4, S); });
+        d.scale.setScalar(DS); d.visible = false;
+        scene.add(d);
+        theme = keep;
+        dragon = { g: d, body: body, neck: neck, head: head, jaw: jaw, glow: glow, wl: wl, wr: wr, tail: tail, on: false, a: 0, spit: 0, x: 0, y: 30, z: -60 };
+    }
+    W.dragonOn = function (on) { if (dragon) dragon.on = on; };
+    W.dragonSpit = function (lane) { if (dragon) { dragon.spit = 0.7; dragon.spitX = W.LANES[lane]; } };
+    W.dragonMouth = function () { return dragon ? { x: dragon.x, y: dragon.y - 0.5 * DS, z: dragon.z + 4.5 * DS } : { x: 0, y: 12, z: -74 }; };
+    function animateDragon(dt) {
+        if (!dragon) return;
+        var D = dragon, run = camMode === 'run';
+        var show = D.on || (theme === 'never' && !run);
+        if (!show && !D.g.visible) return;
+        D.a += dt;
+        var tx = run ? Math.sin(D.a * 0.45) * 6 : -13, ty = run ? 13 + Math.sin(D.a * 0.9) * 0.8 : 9 + Math.sin(D.a * 1.2) * 0.4, tz = run ? -84 : 30;
+        if (!show) ty = 40;
+        if (D.spit > 0) { tx = lerp(tx, D.spitX || 0, 0.6); ty -= 1.2; }
+        var k = 1 - Math.exp(-dt * 1.6);
+        D.x = lerp(D.x, tx, k); D.y = lerp(D.y, ty, k); D.z = lerp(D.z, tz, run ? k : 1);
+        D.g.visible = show || D.y < 35;
+        D.g.position.set(D.x, D.y, D.z);
+        D.g.rotation.y = run ? 0 : Math.PI;           // schaut immer zur Kamera
+        var flap = Math.sin(D.a * 4.2);
+        D.wl.w.rotation.z = flap * 0.55; D.wr.w.rotation.z = -flap * 0.55;
+        D.wl.tip.rotation.z = flap * 0.35; D.wr.tip.rotation.z = -flap * 0.35;
+        D.body.position.y = -flap * 0.25;
+        D.tail.forEach(function (s, i) { s.rotation.y = Math.sin(D.a * 2 - i * 0.6) * 0.18; s.rotation.x = Math.sin(D.a * 1.4 - i * 0.5) * 0.08; });
+        if (D.spit > 0) {
+            D.spit -= dt;
+            D.neck.rotation.x = lerp(D.neck.rotation.x, 0.5, 0.2); D.jaw.rotation.x = lerp(D.jaw.rotation.x, 0.7, 0.3); D.glow.visible = true;
+        } else {
+            D.neck.rotation.x = lerp(D.neck.rotation.x, Math.sin(D.a * 0.8) * 0.1, 0.1); D.jaw.rotation.x = lerp(D.jaw.rotation.x, 0, 0.2); D.glow.visible = false;
+        }
     }
 
     /* ---------- Gold (instanziert) ---------- */
@@ -396,6 +599,14 @@
             cube(g, 2.6, 0.12, 0.25, 0, 0.06, 1.3, 'stone'); cube(g, 2.6, 0.12, 0.25, 0, 0.06, -1.3, 'stone');
             var lt = g.children[0];
             g.userData.anim = function (dt, t) { lt.material.emissiveIntensity = 0.7 + Math.sin(t * 6) * 0.25; };
+        } else if (type === 'fire') {                  // Drachenfeuer: Fleck am Boden (drüberspringen) + fallende Feuerkugel
+            var patch = cube(g, 2.4, 0.1, 2.2, 0, 0.06, 0, 'magma2', { emissive: 0xff2fa0 });
+            var fl = [];
+            [[-0.7, 0.2], [0.1, -0.5], [0.7, 0.4]].forEach(function (p) { fl.push(box(g, 0.45, 0.7, 0.45, p[0], 0.4, p[1], lam(0xff8a3d, 0xff6a00))); });
+            var ball = new T.Group(); g.add(ball);
+            box(ball, 1.0, 1.0, 1.0, 0, 0, 0, lam(0xffb703, 0xff8a00)); box(ball, 0.7, 0.7, 1.3, 0, 0, 0, lam(0xff6a00, 0xff3d00)); box(ball, 1.3, 0.6, 0.6, 0, 0, 0, lam(0xffe14d, 0xffb703));
+            g.userData.ball = ball; g.userData.patch = patch; g.userData.flames = fl;
+            g.userData.anim = function (dt, t) { ball.rotation.x += dt * 8; ball.rotation.z += dt * 5; fl.forEach(function (f, i) { f.scale.y = 0.7 + Math.abs(Math.sin(t * 9 + i * 2)) * 0.8; f.position.y = f.scale.y * 0.4; }); };
         } else if (type === 'boulder') {               // Rollstein: rollt dir entgegen, drüberspringen
             var rock = new T.Group(); g.add(rock); rock.position.y = 0.65;
             cube(rock, 1.3, 1.3, 1.3, 0, 0, 0, 'cobble');
@@ -420,7 +631,7 @@
         return g;
     }
     W.getObstacle = function (type, len) {
-        var key = type + (len ? ':' + len : ''), p = pools[key] = pools[key] || [];
+        var key = theme + ':' + type + (len ? ':' + len : ''), p = pools[key] = pools[key] || [];
         var g = p.pop() || makeObstacle(type, len);
         g.visible = true; g.userData.key = key; g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1);
         if (g.userData.body) g.userData.body.position.y = 0;
@@ -576,12 +787,14 @@
             var s = slots[si];
             s.z += v * dt;
             if (s.z > 26) place(s, s.z - span, zoneAhead);
-            else { s.m.position.z = s.z; s.k.position.z = s.z; }
+            else s.cur.position.z = s.z;
         }
         var target = zoneSky, before = skyMix;
         skyMix = Math.max(0, Math.min(1, skyMix + (target ? 1 : -1) * dt * 0.6));
         if (skyMix !== before || !tmpC) applySky();
         if (clouds.visible) updateClouds(dt);
+        animateDragon(dt);
+        if (moon.visible) { if (camMode === 'run') moon.position.set(-55, 62, -190); else moon.position.set(-60, 48, 185); }
         drawCoins();
         updateBurst(dt);
         updateCamera(dt);

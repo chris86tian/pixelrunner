@@ -58,6 +58,31 @@
         src.connect(flt); flt.connect(g); g.connect(o.dest || sfxBus);
         src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
     }
+    /* --- Phonk-Bausteine --- */
+    var distCurve = null;
+    function shaper() {
+        if (!distCurve) { var n = 1024; distCurve = new Float32Array(n); for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1; distCurve[i] = Math.tanh(x * 3.2); } }
+        var ws = ctx.createWaveShaper(); ws.curve = distCurve; ws.oversample = '2x'; return ws;
+    }
+    function cowbell(m, t, dur, v, dest) {        // Kuhglocke: zwei Rechteck-Töne durch einen Bandpass
+        var f = mtof(m), g = ctx.createGain(), bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = f * 1.6; bp.Q.value = 2.2;
+        [1, 1.48].forEach(function (k) { var o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = f * k; o.connect(bp); o.start(t); o.stop(t + dur + 0.05); });
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        bp.connect(g); g.connect(dest);
+        if (echo) g.connect(echo);
+    }
+    function bass808(m, t, dur, v, dest, slideTo) {   // tiefer, angezerrter 808-Bass mit Gleiten
+        var o = ctx.createOscillator(), g = ctx.createGain(), ws = shaper(), lp = ctx.createBiquadFilter();
+        o.type = 'sine'; var f = mtof(m);
+        o.frequency.setValueAtTime(f * 2.2, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.035);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(mtof(slideTo), t + dur * 0.85);
+        lp.type = 'lowpass'; lp.frequency.value = 700;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.setValueAtTime(v, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(ws); ws.connect(lp); lp.connect(g); g.connect(dest);
+        o.start(t); o.stop(t + dur + 0.05);
+    }
+    function clap(t, dest) { [0, 0.011, 0.022].forEach(function (d, i) { noise(t + d, i === 2 ? 0.16 : 0.02, { ft: 'bandpass', f: 1400, q: 0.9, vol: 0.3, dest: dest }); }); }
     function kick(t, dest) { note(150, t, 0.16, { type: 'sine', to: 45, glide: 0.12, vol: 0.55, dest: dest, a: 0.002 }); }
     function snare(t, dest) { noise(t, 0.13, { f: 1800, vol: 0.22, dest: dest }); note(190, t, 0.07, { type: 'triangle', vol: 0.12, dest: dest }); }
     function hat(t, dest, v) { noise(t, 0.035, { f: 8000, vol: v || 0.07, dest: dest }); }
@@ -84,7 +109,39 @@
             drums: '....h.......h...'
         }
     };
+    /* Phonk: Sechzehntel-Raster, 4 Takte. bell = Kuhglocken-Riff (MIDI je 16tel, 0 = Pause), bass = [Schritt, Ton, Länge in 16teln, Gleit-Ziel] je Takt */
+    TRACKS.phonk = {
+        kind: 'phonk', bpm: 142, bellVol: 0.1,
+        bell: [74, 0, 74, 0, 77, 0, 74, 0, 72, 0, 72, 0, 69, 0, 0, 0,  74, 0, 74, 0, 77, 0, 79, 0, 77, 0, 74, 0, 72, 0, 74, 0,
+               70, 0, 70, 0, 74, 0, 70, 0, 69, 0, 69, 0, 72, 0, 69, 0,  74, 0, 77, 0, 81, 0, 79, 0, 77, 0, 76, 0, 74, 0, 0, 0],
+        bass: [[[0, 38, 7], [10, 38, 2], [12, 41, 4]], [[0, 41, 7], [10, 41, 2], [12, 43, 4]], [[0, 34, 7], [10, 34, 2], [12, 36, 4]], [[0, 33, 6], [8, 38, 4], [12, 45, 4, 38]]],
+        kick: [0, 7, 10], clap: [4, 12], hats: 2, roll: true
+    };
+    TRACKS.phonk2 = {                // Drachenschlucht: dunkler, treibender
+        kind: 'phonk', bpm: 150, bellVol: 0.09,
+        bell: [62, 0, 62, 65, 0, 62, 0, 61, 62, 0, 0, 0, 58, 0, 57, 0,  62, 0, 62, 65, 0, 67, 0, 65, 62, 0, 0, 0, 61, 0, 0, 0,
+               58, 0, 58, 62, 0, 58, 0, 57, 58, 0, 0, 0, 55, 0, 57, 0,  62, 0, 65, 0, 69, 0, 67, 0, 65, 0, 64, 0, 61, 0, 62, 0],
+        bass: [[[0, 26, 6], [7, 26, 2], [10, 26, 3], [13, 29, 3]], [[0, 26, 6], [7, 26, 2], [10, 31, 3], [13, 29, 3]], [[0, 22, 6], [7, 22, 2], [10, 22, 3], [13, 24, 3]], [[0, 21, 6], [8, 26, 4], [12, 33, 4, 26]]],
+        kick: [0, 3, 7, 10], clap: [4, 12], hats: 1, roll: true
+    };
+    TRACKS.phonkMenu = {             // ruhig: nur Glocke, weicher Bass, wenig Hi-Hat
+        kind: 'phonk', bpm: 120, bellVol: 0.07,
+        bell: [74, 0, 0, 0, 77, 0, 0, 0, 72, 0, 0, 0, 69, 0, 0, 0,  74, 0, 0, 0, 77, 0, 79, 0, 77, 0, 0, 0, 74, 0, 0, 0,
+               70, 0, 0, 0, 74, 0, 0, 0, 69, 0, 0, 0, 72, 0, 0, 0,  74, 0, 77, 0, 81, 0, 0, 0, 79, 0, 0, 0, 77, 0, 0, 0],
+        bass: [[[0, 38, 12]], [[0, 41, 12]], [[0, 34, 12]], [[0, 33, 8], [8, 38, 8]]],
+        kick: [0], clap: [8], hats: 4, roll: false
+    };
+    function playPhonk(tr, i, t) {
+        var bar = Math.floor(i / 16) % 4, s16 = i % 16, sp = 60 / tr.bpm / 4;
+        var b = tr.bell[bar * 16 + s16]; if (b) cowbell(b, t, sp * 2.6, tr.bellVol, musicBus);
+        tr.bass[bar].forEach(function (e) { if (e[0] === s16) bass808(e[1], t, sp * e[2], 0.5, musicBus, e[3]); });
+        if (tr.kick.indexOf(s16) >= 0) kick(t, musicBus);
+        if (tr.clap.indexOf(s16) >= 0) clap(t, musicBus);
+        if (s16 % tr.hats === 0) hat(t, musicBus, 0.06);
+        if (tr.roll && bar === 3 && s16 >= 12) { hat(t + sp / 3, musicBus, 0.05); hat(t + 2 * sp / 3, musicBus, 0.05); }   // Hi-Hat-Wirbel
+    }
     function playStep(tr, i, t) {
+        if (tr.kind === 'phonk') return playPhonk(tr, i, t);
         var bar = Math.floor(i / 16) % 4, s16 = i % 16, sp = 60 / tr.bpm / 4;
         var ch = tr.chords[bar];
         // Bass: Achtel mit Oktavsprung
@@ -160,6 +217,13 @@
             case 'badge': [72, 76, 79, 84].forEach(function (m, i) { note(mtof(m), t + i * 0.08, 0.22, { type: 'square', vol: 0.05, lp: 3500 }); }); [84, 88, 91].forEach(function (m) { note(mtof(m), t + 0.34, 0.5, { type: 'triangle', vol: 0.06 }); }); break;
             case 'buy': noise(t, 0.08, { f: 6000, vol: 0.08 }); [76, 83, 88].forEach(function (m, i) { note(mtof(m), t + 0.04 + i * 0.07, 0.15, { type: 'square', vol: 0.05, lp: 4500 }); }); break;
             case 'record': [72, 76, 79, 84, 79, 84, 88].forEach(function (m, i) { note(mtof(m), t + i * 0.11, i === 6 ? 0.6 : 0.16, { type: 'square', vol: 0.05, lp: 4000 }); }); [60, 64, 67].forEach(function (m) { note(mtof(m), t + 0.66, 0.7, { type: 'triangle', vol: 0.08 }); }); break;
+            case 'roar':
+                noise(t, 0.9, { ft: 'lowpass', f: 900, fto: 180, q: 2, vol: 0.35 });
+                note(95, t, 0.9, { type: 'sawtooth', to: 55, vol: 0.12, lp: 700, vib: true });
+                note(142, t + 0.05, 0.7, { type: 'square', to: 80, vol: 0.06, lp: 900 });
+                break;
+            case 'fire': noise(t, 0.45, { ft: 'bandpass', f: 600, fto: 2400, q: 1.2, vol: 0.25 }); break;
+            case 'boom': kick(t, sfxBus); noise(t, 0.35, { ft: 'lowpass', f: 1800, fto: 150, vol: 0.3 }); break;
             case 'go': [67, 72].forEach(function (m, i) { note(mtof(m), t + i * 0.1, 0.14, { type: 'square', vol: 0.06, lp: 4000 }); }); break;
         }
     };

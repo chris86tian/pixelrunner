@@ -15,14 +15,20 @@ APK herunterladen: **[PixelRunner-FireTV.apk](https://github.com/chris86tian/pix
 |---|---|---|
 | ![Titel](docs/title.jpg) | ![Wiese](docs/wiese.jpg) | ![Mine](docs/mine.jpg) |
 
+| Neverland mit Drache | Drachenschlucht |
+|---|---|
+| ![Neverland](docs/neverland.jpg) | ![Schlucht](docs/schlucht.jpg) |
+
 ## Spiel
 
-- **Zonen:** Bonbon-Wiese ↔ Mine (alle 450 m), mit Tageslicht, Tunnelstützen, Laternen und Lava
+- **Zwei Welten zur Auswahl:**
+  - 🍬 **Bonbon-Welt:** Bonbon-Wiese ↔ Mine (alle 450 m), mit Tunnelstützen, Laternen und Lava
+  - 🌙 **Neverland:** lila Nachtwelt mit Sternen, Pixel-Mond, Leuchtpilzen, Kristallen und schwebenden Inseln ↔ Drachenschlucht. Dort fliegt ein eigener Drache (türkis, goldener Bauch, orange Flügel, rosa Stirn-Edelstein) voraus und spuckt Feuerkugeln in die Spuren – drüberspringen!
 - **Steuerung:** ◀ ▶ Spur · ▲ Springen · ▼ Rutschen (in der Luft: schnell runter) · OK/Zurück = Pause
 - **Hindernisse:** Steinmauer, Lavaloch, Rollstein (springen) · Holzbalken, Fledermaus (rutschen) · Turm, Lore, Brummklotz (ausweichen – der Brummklotz hüpft zwischen den Spuren!)
-- **2 Leben pro Lauf:** ein Treffer kostet ein ❤️, danach kurz unverwundbar weiter; selten gibt es ein ❤️ zum Einsammeln
+- **3 Leben pro Lauf:** ein Treffer kostet ein ❤️, danach kurz unverwundbar weiter; selten gibt es ein ❤️ zum Einsammeln
 - **Extras:** 🧲 Magnet, ×2 Gold, 🎈 Ballon, 🛡️ Schild
-- **Musik & Klang:** eigene Chiptune-Stücke für Wiese, Mine und Menü (mit Schlagzeug, Bass und Echo), Soundeffekte mit steigender Tonhöhe bei Gold-Ketten – alles live mit Web Audio erzeugt
+- **Musik & Klang:** wählbar zwischen 🎵 Chiptune und 🔊 Phonk (eigene Stücke: Kuhglocken-Riff, angezerrter 808-Bass mit Gleiten, Claps und Hi-Hat-Wirbel; dunklere Variante in der Drachenschlucht). Soundeffekte inkl. Drachenbrüllen – alles live mit Web Audio erzeugt
 - **Shop:** Gold sammeln, Hüte (u. a. Grubenhelm, Krone), Gesichter, Shirts, Hautfarbe kaufen
 - 2 Profile mit Rekorden, 18 Abzeichen, Duell-Modus (abwechselnd mit einer Fernbedienung)
 
