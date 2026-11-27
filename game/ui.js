@@ -1,4 +1,4 @@
-/* Noppen-Sprint – Menüs, Fernbedienung, Profile, Shop, Abzeichen, Duell, Ton */
+/* PixelRunner – Menüs, Fernbedienung, Profile, Shop, Abzeichen, Duell, Ton */
 (function () {
     'use strict';
     var W = window.NSW, R = window.NSRUN;
@@ -10,10 +10,10 @@
     /* ================= Daten ================= */
     var SHOP = {
         hat: [['none', '🙂', 'Ohne', 0], ['cap', '🧢', 'Kappe', 0], ['hair', '💇', 'Frisur', 0], ['party', '🥳', 'Partyhut', 150], ['ears', '🐱', 'Katzenohren', 250],
-            ['phones', '🎧', 'Kopfhörer', 350], ['top', '🎩', 'Zylinder', 500], ['helm', '👩‍🚀', 'Raumhelm', 900], ['crown', '👑', 'Krone', 2000]],
+            ['phones', '🎧', 'Kopfhörer', 350], ['miner', '⛑️', 'Grubenhelm', 400], ['top', '🎩', 'Zylinder', 500], ['helm', '👩‍🚀', 'Raumhelm', 900], ['crown', '👑', 'Krone', 2000]],
         face: [['smile', '🙂', 'Lächeln', 0], ['grin', '😁', 'Grinsen', 0], ['wink', '😉', 'Zwinkern', 100], ['wow', '😮', 'Staunen', 150], ['cool', '😎', 'Cool', 300], ['star', '🤩', 'Sternchen', 600]],
-        shirt: [['#22d3ee', '🟦', 'Türkis', 0], ['#f472b6', '🩷', 'Pink', 0], ['#ef4444', '🟥', 'Rot', 80], ['#22c55e', '🟩', 'Grün', 80], ['#facc15', '🟨', 'Gelb', 80],
-            ['#a855f7', '🟪', 'Lila', 120], ['#fb923c', '🟧', 'Orange', 120], ['#f8fafc', '⬜', 'Weiß', 150], ['#15151f', '⬛', 'Schwarz', 200]],
+        shirt: [['#fb923c', '', 'Orange', 0], ['#f472b6', '', 'Pink', 0], ['#ef4444', '', 'Rot', 80], ['#22d3ee', '', 'Türkis', 100], ['#22c55e', '🟩', 'Grün', 80], ['#facc15', '🟨', 'Gelb', 80],
+            ['#a855f7', '', 'Lila', 120], ['#f8fafc', '', 'Weiß', 150], ['#15151f', '', 'Schwarz', 200]],
         skin: [[0, '', 'Hell', 0], [1, '', 'Sehr hell', 0], [2, '', 'Mittel', 0], [3, '', 'Dunkel', 0]]
     };
     var TABS = [['hat', '🧢 Hüte'], ['face', '🙂 Gesichter'], ['shirt', '👕 Shirts'], ['skin', '✋ Haut']];
@@ -22,22 +22,35 @@
         ['m500', '🏃', '500 Meter', function (r) { return r.dist >= 500; }],
         ['m1000', '🚀', '1.000 Meter', function (r) { return r.dist >= 1000; }],
         ['m2500', '🌟', '2.500 Meter', function (r) { return r.dist >= 2500; }],
-        ['c50', '⭐', '50 Taler in einem Lauf', function (r) { return r.coins >= 50; }],
-        ['c200', '💰', '200 Taler in einem Lauf', function (r) { return r.coins >= 200; }],
+        ['c50', '⭐', '50 Gold in einem Lauf', function (r) { return r.coins >= 50; }],
+        ['c200', '💰', '200 Gold in einem Lauf', function (r) { return r.coins >= 200; }],
+        ['mine', '🔦', 'Die Mine erreicht', function (r) { return r.stats.mine > 0; }],
+        ['lava', '🌋', '10 Lavalöcher übersprungen', function (r) { return (r.stats.passed.lava || 0) >= 10; }],
+        ['brumm', '👾', '3 Brummklötze ausgetrickst', function (r) { return (r.stats.passed.brumm || 0) >= 3; }],
+        ['bat', '🦇', '5 Fledermäuse unterquert', function (r) { return (r.stats.passed.bat || 0) >= 5; }],
         ['jump20', '🦘', '20 Sprünge in einem Lauf', function (r) { return r.stats.jumps >= 20; }],
         ['slide15', '🏂', '15-mal gerutscht', function (r) { return r.stats.slides >= 15; }],
         ['balloon', '🎈', 'Ballonfahrt', function (r) { return r.stats.balloons > 0; }],
         ['shield', '🛡️', 'Vom Schild gerettet', function (r) { return r.stats.shieldSaves > 0; }],
-        ['magnet', '🧲', 'Magnet: 30 Taler', function (r) { return r.stats.magnetCoins >= 30; }],
+        ['magnet', '🧲', 'Magnet: 30 Gold', function (r) { return r.stats.magnetCoins >= 30; }],
         ['s5000', '🏆', '5.000 Punkte', function (r) { return r.score >= 5000; }],
         ['shop', '🛍️', 'Erster Einkauf', null],
         ['duel', '👑', 'Duell gewonnen', null]
     ];
     function mkProfile(i) {
         return { name: 'Spieler ' + (i + 1), color: i ? '#f472b6' : '#22d3ee', best: 0, bestDist: 0, taler: 0, runs: 0, owned: [], badges: [],
-            look: { hat: i ? 'hair' : 'cap', face: i ? 'grin' : 'smile', skin: i ? 1 : 0, shirt: i ? '#f472b6' : '#22d3ee' } };
+            look: { hat: i ? 'hair' : 'miner', face: i ? 'grin' : 'smile', skin: i ? 1 : 0, shirt: i ? '#f472b6' : '#fb923c' } };
     }
-    var D = load() || { profiles: [mkProfile(0), mkProfile(1)], cur: 0, music: true };
+    var D = migrate(load()) || { profiles: [mkProfile(0), mkProfile(1)], cur: 0, music: true, v: 2 };
+    D.profiles.forEach(function (p) { if (p.owned.indexOf('hat:miner') < 0) p.owned.push('hat:miner'); });
+    function migrate(d) {      // PixelRunner 2.0: neues Standard-Shirt, Grubenhelm geschenkt
+        if (!d || d.v >= 2) return d;
+        d.profiles.forEach(function (p, i) {
+            if (p.look.shirt === '#22d3ee' && p.owned.indexOf('shirt:#22d3ee') < 0) p.look.shirt = i ? '#f472b6' : '#fb923c';
+            if (p.owned.indexOf('hat:miner') < 0) p.owned.push('hat:miner');
+        });
+        d.v = 2; return d;
+    }
     function load() { try { var t = localStorage.getItem(SAVE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
     function save() { try { localStorage.setItem(SAVE, JSON.stringify(D)); } catch (e) { } }
     function P() { return D.profiles[D.cur]; }
@@ -218,7 +231,7 @@
     /* ================= Titel ================= */
     function logo() {
         function word(w, cls) { return '<span class="' + cls + '">' + w.split('').map(function (c) { return '<span class="lt">' + c + '</span>'; }).join('') + '</span>'; }
-        return '<div class="logo">' + word('NOPPEN', 'k1') + '<br>' + word('SPRINT', 'k2') + '</div>';
+        return '<div class="logo">' + word('PIXEL', 'k1') + '<br>' + word('RUNNER', 'k2') + '</div>';
     }
     function title() {
         screen = 'title'; duel = null;
@@ -230,7 +243,7 @@
         }
         var html = '<div class="shade"></div><div class="col grow" style="width:560px;justify-content:center;gap:16px;position:relative">' +
             logo() +
-            '<div class="big shadow">Lauf, spring, rutsch – und sammle Taler!</div>' +
+            '<div class="big shadow">Durch Wiese und Mine – spring, rutsch und sammle Gold!</div>' +
             '<div class="row">' + pbtn(0) + pbtn(1) + '</div>' +
             btn('▶ Los geht\'s!', 'play', null, { cls: 'gold', auto: true, style: 'justify-content:center;font-size:30px' }) +
             '<div class="row">' + btn('⚔️ Duell', 'duel', null, { style: 'flex:1;justify-content:center' }) + btn('🛍️ Shop', 'shop', null, { style: 'flex:1;justify-content:center' }) + btn('🏅 Abzeichen', 'badges', null, { style: 'flex:1;justify-content:center' }) + '</div>' +
@@ -245,8 +258,8 @@
         screen = 'help';
         show('<h2>So geht\'s</h2><div class="row grow" style="gap:18px;margin-top:16px">' +
             '<div class="card col grow"><h3>🎮 Fernbedienung</h3><div class="big">◀ ▶ Spur wechseln<br>▲ Springen<br>▼ Rutschen<br>(▼ in der Luft = schnell runter)<br>OK oder Zurück = Pause</div></div>' +
-            '<div class="card col grow"><h3>🧱 Hindernisse</h3><div class="big">🟥 Mauer – drüberspringen<br>🟨 Schranke – drunter rutschen<br>🏢 Klotz – Spur wechseln</div></div>' +
-            '<div class="card col grow"><h3>⭐ Extras</h3><div class="big">🧲 Magnet zieht Taler an<br>×2 doppelte Taler<br>🎈 Ballon – fliegen!<br>🛡️ Schild schützt einmal</div></div>' +
+            '<div class="card col grow"><h3>🧱 Hindernisse</h3><div>Steinmauer, Lavaloch, Rollstein – <b>springen</b><br>Holzbalken, Fledermaus – <b>rutschen</b><br>Turm, Lore, Brummklotz – <b>Spur wechseln</b><br><span class="mute">Der Brummklotz hüpft – schau, wo er landet!</span></div></div>' +
+            '<div class="card col grow"><h3>⭐ Extras</h3><div class="big">🧲 Magnet zieht Gold an<br>×2 doppeltes Gold<br>🎈 Ballon – fliegen!<br>🛡️ Schild schützt einmal</div></div>' +
             '</div><div class="row" style="justify-content:flex-end;margin-top:16px">' + btn('Verstanden', 'title', null, { cls: 'gold', auto: true }) + '</div>', { back: title });
     };
     H.title = function () { title(); };
@@ -273,8 +286,9 @@
             onSlide: function () { sfx('slide'); },
             onStumble: function () { sfx('thud'); toast('Autsch! 🧱'); },
             onShield: function () { sfx('shield'); toast('🛡️ Schild hat dich gerettet!'); },
-            onPower: function (k) { sfx('power'); toast({ magnet: '🧲 Magnet!', x2: '✖️2 Doppelte Taler!', balloon: '🎈 Ab in die Luft!', shield: '🛡️ Schild!' }[k]); },
+            onPower: function (k) { sfx('power'); toast({ magnet: '🧲 Magnet!', x2: '×2 Doppeltes Gold!', balloon: '🎈 Ab in die Luft!', shield: '🛡️ Schild!' }[k]); },
             onCrash: function () { sfx('crash'); musicOn(false); },
+            onZone: function (z) { sfx('power'); toast(z ? '🔦 Ab in die Mine!' : '🌳 Zurück auf die Wiese!'); },
             onEnd: function (r) { runEnded(r); }
         });
         musicOn(true);
@@ -326,16 +340,17 @@
         if (duel) return duelNext(r);
         gameOver(r, rec);
     }
+    var KILL = { wall: 'Gegen die Mauer!', bar: 'Balken übersehen!', lava: 'Ins Lavaloch! 🌋', boulder: 'Rollstein erwischt!', brumm: 'Der Brummklotz! 👾', bat: 'Fledermaus! 🦇', tower: 'Gegen den Turm!', cart: 'Gegen die Lore!' };
     function gameOver(r, rec) {
         screen = 'over'; ctx.lockUntil = Date.now() + 1100;
         W.camMode('over'); showAvatar(P(), rec ? 'cheer' : 'idle', 0);
         if (rec) sfx('record');
         var p = P();
         var html = '<div class="shade"></div><div class="col grow" style="width:600px;justify-content:center;gap:14px;position:relative">' +
-            '<h1>' + (rec ? '🏆 Neuer Rekord!' : 'Bumm! 💥') + '</h1>' +
+            '<h1>' + (rec ? '🏆 Neuer Rekord!' : KILL[r.killer] || 'Bumm! 💥') + '</h1>' +
             '<div class="card col" style="gap:6px"><div class="stat"><span>Punkte</span><b style="font-size:40px">' + fmt(r.score) + '</b></div>' +
-            '<div class="stat"><span>Strecke</span><b>' + fmt(r.dist) + ' m</b></div><div class="stat"><span>Taler</span><b class="gold">+ ' + fmt(r.coins) + ' <i class="cn"></i></b></div>' +
-            '<div class="stat"><span>Rekord von ' + esc(p.name) + '</span><b>' + fmt(p.best) + '</b></div><div class="stat"><span>Taler im Sparschwein</span><b>' + fmt(p.taler) + ' <i class="cn"></i></b></div></div>' +
+            '<div class="stat"><span>Strecke</span><b>' + fmt(r.dist) + ' m</b></div><div class="stat"><span>Gold</span><b class="gold">+ ' + fmt(r.coins) + ' <i class="cn"></i></b></div>' +
+            '<div class="stat"><span>Rekord von ' + esc(p.name) + '</span><b>' + fmt(p.best) + '</b></div><div class="stat"><span>Gold in der Truhe</span><b>' + fmt(p.taler) + ' <i class="cn"></i></b></div></div>' +
             '<div class="row">' + btn('🔁 Nochmal', 'play', null, { cls: 'gold', auto: true, style: 'flex:1.3;justify-content:center;font-size:28px' }) + btn('🛍️ Shop', 'shop', null, { style: 'flex:1;justify-content:center' }) + btn('Menü', 'title', null, { style: 'flex:1;justify-content:center' }) + '</div></div>';
         show(html, { back: title });
     }
@@ -399,7 +414,7 @@
         var p = P(), it = SHOP[shopTab].filter(function (x) { return String(x[0]) === String(v); })[0]; if (!it) return;
         var id = shopTab === 'skin' ? +v : v;
         if (!owned(p, shopTab, id)) {
-            if (p.taler < it[3]) { sfx('no'); toast('Noch ' + fmt(it[3] - p.taler) + ' Taler sparen <i class="cn"></i>'); return; }
+            if (p.taler < it[3]) { sfx('no'); toast('Noch ' + fmt(it[3] - p.taler) + ' Gold sammeln <i class="cn"></i>'); return; }
             p.taler -= it[3]; p.owned.push(shopTab + ':' + id); sfx('buy'); toast(it[2] + ' gekauft! 🎉');
             award(p, 'shop');
         }

@@ -1,4 +1,4 @@
-/* Noppen-Sprint – Spiellogik eines Laufs */
+/* PixelRunner – Spiellogik eines Laufs: Spuren, Springen, Rutschen, Zonen, Hindernisse, Gegner, Gold, Extras */
 (function (G) {
     'use strict';
     var W = G.NSW;
@@ -6,13 +6,16 @@
     G.NSRUN = R;
     var LANES = W.LANES;
     var GRAV = 38, JUMP = 13.2, SLIDE_T = 0.72, H_STAND = 2.3, H_SLIDE = 1.0;
+    var ZONE_LEN = 450;                 // Wiese ↔ Mine alle 450 m
     var obs = [], powers = [], coins = [];
     var cb = {};
-    var nextRow = 0, nextPower = 0, lastFree = 1;
+    var nextRow = 0, nextPower = 0;
 
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
     function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    function zoneOf(d) { return Math.floor(Math.max(0, d) / ZONE_LEN) % 2; }
+    R.zoneOf = zoneOf;
 
     function clear() {
         obs.forEach(function (o) { W.freeObstacle(o.g); }); obs = [];
@@ -20,24 +23,25 @@
         coins.length = 0;
     }
 
-    /* Lauf starten. callbacks: onCoin(n), onPower(kind), onEnd(result), onStumble(), onJump(), onSlide() */
+    /* Lauf starten. callbacks: onCoin, onPower, onEnd, onStumble, onJump, onSlide, onShield, onCrash, onZone */
     R.start = function (callbacks) {
         clear();
         cb = callbacks || {};
         W.coins = coins;
-        R.on = true; R.dead = false; R.paused = false;
-        R.t = 0; R.dist = 0; R.speed = 14; R.coins = 0; R.score = 0;
-        R.lane = 1; R.x = 0; R.y = 0; R.vy = 0; R.slide = 0; R.ground = true;
+        R.on = true; R.dead = false; R.paused = false; R.ended = false;
+        R.t = 0; R.dist = 0; R.speed = 14; R.coins = 0; R.score = 0; R.zone = 0;
+        R.lane = 1; R.x = 0; R.y = 0; R.vy = 0; R.slide = 0; R.ground = true; R.slideQueued = false;
         R.pw = { magnet: 0, x2: 0, balloon: 0, shield: 0 };
-        R.stats = { jumps: 0, slides: 0, magnetCoins: 0, balloons: 0, shieldSaves: 0, stumbles: 0, powers: 0 };
+        R.stats = { jumps: 0, slides: 0, magnetCoins: 0, balloons: 0, shieldSaves: 0, stumbles: 0, powers: 0, passed: {}, mine: 0 };
         R.deadT = 0; R.invuln = 0; R.prevLane = 1;
-        nextPower = rnd(250, 400); lastFree = 1;
-        addCoinLine(1, -14, 6);                 // sanfter Start: erst Taler, dann die ersten Hindernisse
-        spawnRow(-50); spawnRow(-75);
-        nextRow = 8;
+        W.resetZone();
         W.player.root.position.set(0, 0, 0);
         W.player.body.rotation.set(0, 0, 0);
         W.camMode('run');
+        nextPower = rnd(250, 400);
+        addCoinLine(1, -14, 6);                  // sanfter Start: erst Gold, dann die ersten Hindernisse
+        spawnRow(-50); spawnRow(-75);
+        nextRow = 8;
     };
     R.stop = function () { R.on = false; clear(); };
 
@@ -57,47 +61,49 @@
     };
 
     /* ---------- Erzeugen ---------- */
+    var LEN = { wall: 0.9, bar: 0.45, lava: 2.4, boulder: 1.3, brumm: 1.6, bat: 0.6 };
     function addObstacle(type, lane, z, len) {
-        len = len || (type === 'block' ? pick([2.6, 5.2, 7.8]) : type === 'wall' ? 0.8 : 0.4);
-        var g = W.getObstacle(type, type === 'block' ? len : 0);
-        g.position.set(LANES[lane], 0, z - len / 2);
-        obs.push({ type: type, lane: lane, z: z - len / 2, len: len, g: g, gone: false });
+        len = len || LEN[type] || 2.6;
+        var g = W.getObstacle(type, (type === 'tower' || type === 'cart') ? len : 0);
+        var o = { type: type, lane: lane, x: LANES[lane], z: z - len / 2, len: len, g: g, gone: false, passed: false, vz: 0, hop: 0, hopT: rnd(0.3, 0.9), hopFrom: lane };
+        if (type === 'boulder') o.vz = 7;                 // rollt dir entgegen
+        g.position.set(o.x, 0, o.z);
+        obs.push(o);
         return len;
     }
     function addCoinLine(lane, z, n, y) { for (var i = 0; i < n; i++) coins.push({ x: LANES[lane], y: y || 1.0, z: z - i * 2.2, on: true }); }
-    function addCoinArc(lane, z) {                // Bogen über eine Mauer
-        for (var i = 0; i < 7; i++) { var f = i / 6; coins.push({ x: LANES[lane], y: 1.0 + Math.sin(f * Math.PI) * 2.0, z: z + 5 - f * 10, on: true }); }
-    }
+    function addCoinArc(lane, z) { for (var i = 0; i < 7; i++) { var f = i / 6; coins.push({ x: LANES[lane], y: 1.0 + Math.sin(f * Math.PI) * 2.0, z: z + 5 - f * 10, on: true }); } }
     function spawnRow(z) {
-        var diff = Math.min(1, R.t / 100);
-        if (R.pw.balloon > 1.5) {                 // im Ballon: Taler in der Luft
+        var diff = Math.min(1, R.t / 100), zone = zoneOf(R.dist - z);
+        if (R.pw.balloon > 1.5) {                // im Ballon: Gold in der Luft
             [0, 1, 2].forEach(function (l) { if (Math.random() < 0.6) addCoinLine(l, z, 4, 6.6); });
             return 14;
         }
         var lanes = shuffle([0, 1, 2]);
-        // die zuletzt freie Spur bevorzugt wieder mit Ausweichmöglichkeit versorgen
-        var r = Math.random(), n = r < 0.42 - 0.22 * diff ? 1 : r < 0.92 ? 2 : 3;
-        var maxLen = 0, types = [];
-        for (var i = 0; i < n; i++) {
-            var t = n === 3 ? pick(['wall', 'bar']) : pick(['wall', 'bar', 'block', 'block']);
-            types.push(t);
+        // Gegner-Reihe (allein, damit immer ein Weg frei bleibt)
+        if (R.t > 6 && Math.random() < 0.14 + 0.1 * diff) {
+            var e = zone ? pick(['boulder', 'bat', 'brumm', 'bat']) : pick(['boulder', 'brumm', 'boulder']);
+            if (e === 'bat') { var nb = 1 + Math.floor(Math.random() * 3); for (var b = 0; b < nb; b++) addObstacle('bat', lanes[b], z); if (nb < 3) addCoinLine(lanes[nb], z + 2, 5); }
+            else { addObstacle(e, lanes[0], z); addCoinLine(lanes[1], z + 2, 5); }
+            return e === 'brumm' ? 6 : 4;
         }
-        // nie drei unpassierbare Hindernisse: bei 3 ist alles spring-/rutschbar
+        var dodge = zone ? 'cart' : 'tower';
+        var r = Math.random(), n = r < 0.42 - 0.22 * diff ? 1 : r < 0.92 ? 2 : 3;
+        var jumpables = zone ? ['wall', 'bar', 'lava'] : ['wall', 'bar'];
+        var maxLen = 0;
         for (var j = 0; j < n; j++) {
-            var len = addObstacle(types[j], lanes[j], z);
-            if (types[j] === 'wall' && Math.random() < 0.5) addCoinArc(lanes[j], z);
+            var t = n === 3 ? pick(jumpables) : pick(jumpables.concat([dodge, dodge]));
+            var len = t === 'tower' ? pick([2.6, 5.2, 7.8]) : t === 'cart' ? pick([2.6, 5.2]) : 0;
+            len = addObstacle(t, lanes[j], z, len);
+            if ((t === 'wall' || t === 'lava') && Math.random() < 0.5) addCoinArc(lanes[j], z);
             maxLen = Math.max(maxLen, len);
         }
-        if (n < 3) {
-            var free = lanes[n];
-            if (Math.random() < 0.75) addCoinLine(free, z + 2, 5 + Math.floor(Math.random() * 4));
-            lastFree = free;
-        }
+        if (n < 3 && Math.random() < 0.75) addCoinLine(lanes[n], z + 2, 5 + Math.floor(Math.random() * 4));
         if (R.dist > nextPower && n < 3) {
-            var pl = lanes[n === 2 ? 2 : 1 + Math.floor(Math.random() * 2)];
+            var pl = lanes[n];
             var kind = pick(['magnet', 'x2', 'balloon', 'shield', 'magnet', 'x2']);
-            var g = W.getPower(kind); g.position.set(LANES[pl], 1.3, z - 6);
-            powers.push({ kind: kind, lane: pl, z: z - 6, g: g });
+            var g = W.getPower(kind); g.position.set(LANES[pl], 1.3, z - 7);
+            powers.push({ kind: kind, lane: pl, z: z - 7, g: g });
             nextPower = R.dist + rnd(350, 600);
         }
         return maxLen;
@@ -105,20 +111,27 @@
 
     /* ---------- Kollision ---------- */
     function hitBox(o) {
-        var x = LANES[o.lane];
-        if (o.type === 'wall') return { x0: x - 1.2, x1: x + 1.2, y0: 0, y1: 1.1, z0: o.z - 0.4, z1: o.z + 0.4 };
-        if (o.type === 'bar') return { x0: x - 1.25, x1: x + 1.25, y0: 1.45, y1: 2.0, z0: o.z - 0.25, z1: o.z + 0.25 };
-        return { x0: x - 1.2, x1: x + 1.2, y0: 0, y1: 3.9, z0: o.z - o.len / 2, z1: o.z + o.len / 2 };
+        var x = o.x, hz = o.len / 2;
+        switch (o.type) {
+            case 'wall': return { x0: x - 1.2, x1: x + 1.2, y0: 0, y1: 1.15, z0: o.z - hz, z1: o.z + hz };
+            case 'bar': return { x0: x - 1.3, x1: x + 1.3, y0: 1.45, y1: 2.05, z0: o.z - 0.25, z1: o.z + 0.25 };
+            case 'lava': return { x0: x - 1.1, x1: x + 1.1, y0: -1, y1: 0.3, z0: o.z - 1.05, z1: o.z + 1.05 };
+            case 'boulder': return { x0: x - 0.65, x1: x + 0.65, y0: 0, y1: 1.3, z0: o.z - 0.65, z1: o.z + 0.65 };
+            case 'brumm': return { x0: x - 0.8, x1: x + 0.8, y0: o.hop, y1: o.hop + 1.95, z0: o.z - 0.8, z1: o.z + 0.8 };
+            case 'bat': return { x0: x - 0.9, x1: x + 0.9, y0: 1.5, y1: 2.25, z0: o.z - 0.4, z1: o.z + 0.4 };
+            default: return { x0: x - 1.2, x1: x + 1.2, y0: 0, y1: o.type === 'cart' ? 2.1 : 3.9, z0: o.z - hz, z1: o.z + hz };
+        }
     }
+    var DODGE = { tower: 1, cart: 1, brumm: 1 };
 
     /* ---------- Schritt ---------- */
     R.step = function (dt) {
         if (!R.on || R.paused) return;
-        var a = W.player;
+        var a = W.player, now = W.time();
         if (R.dead) {
             R.deadT += dt;
             W.speed = Math.max(0, W.speed - dt * 60);
-            moveWorld(dt);
+            moveWorld(dt, now);
             W.pose(a, dt, 'fall');
             if (R.deadT > 1.3 && !R.ended) { R.ended = true; R.on = false; W.speed = 0; cb.onEnd && cb.onEnd(result()); }
             return;
@@ -127,16 +140,16 @@
         R.speed = Math.min(30, 14 + R.t * 0.16);
         W.speed = R.speed;
         R.dist += R.speed * dt;
-        // Power-ups ablaufen lassen
+        // Zonen
+        var z = zoneOf(R.dist);
+        W.setZoneAhead(zoneOf(R.dist + 240));   // Kulissen entstehen am fernen Ende (~250 Einheiten voraus)
+        if (z !== R.zone) { R.zone = z; W.setZone(z); if (z === 1) R.stats.mine++; cb.onZone && cb.onZone(z); }
+        // Extras ablaufen lassen
         ['magnet', 'x2', 'balloon'].forEach(function (k) { if (R.pw[k] > 0) { R.pw[k] = Math.max(0, R.pw[k] - dt); if (k === 'balloon' && R.pw[k] === 0) { R.invuln = 1.2; R.ground = false; R.vy = 0; } } });
         if (R.invuln > 0) R.invuln -= dt;
-        // Seitwärts
-        var tx = LANES[R.lane];
-        R.x += (tx - R.x) * (1 - Math.exp(-dt * 16));
-        // Höhe
-        if (R.pw.balloon > 0) {
-            R.y += (6.0 - R.y) * (1 - Math.exp(-dt * 3)); R.vy = 0; R.ground = false;
-        } else if (!R.ground) {
+        R.x += (LANES[R.lane] - R.x) * (1 - Math.exp(-dt * 16));
+        if (R.pw.balloon > 0) { R.y += (6.0 - R.y) * (1 - Math.exp(-dt * 3)); R.vy = 0; R.ground = false; }
+        else if (!R.ground) {
             R.vy -= GRAV * dt; R.y += R.vy * dt;
             if (R.y <= 0) { R.y = 0; R.vy = 0; R.ground = true; if (R.slideQueued) { R.slide = SLIDE_T; R.slideQueued = false; } }
         }
@@ -144,41 +157,40 @@
         a.root.position.set(R.x, R.y, 0);
         a.shield.visible = R.pw.shield > 0;
         a.balloon.visible = R.pw.balloon > 0;
-        if (a.shield.visible) a.shield.material.opacity = 0.18 + Math.sin(W.time() * 6) * 0.08;
+        if (a.shield.visible) a.shield.material.opacity = 0.18 + Math.sin(now * 6) * 0.08;
         a.root.visible = !(R.invuln > 0 && Math.floor(R.invuln * 12) % 2);
         W.pose(a, dt, R.pw.balloon > 0 ? 'cheer' : !R.ground ? 'jump' : R.slide > 0 ? 'slide' : 'run', R.speed);
-        moveWorld(dt);
-        // neue Reihen
+        moveWorld(dt, now);
         nextRow -= R.speed * dt;
         if (nextRow <= 0) {
             var len = spawnRow(-105);
-            var gapT = Math.max(0.72, 1.3 - R.t * 0.005);
-            nextRow = Math.max(R.speed * gapT, len + 9);
+            nextRow = Math.max(R.speed * Math.max(0.72, 1.3 - R.t * 0.005), len + 9);
         }
         // Kollisionen
         var top = R.y + (R.slide > 0 ? H_SLIDE : H_STAND);
         var px0 = R.x - 0.42, px1 = R.x + 0.42, pz0 = -0.35, pz1 = 0.35;
         for (var i = 0; i < obs.length; i++) {
-            var o = obs[i]; if (o.gone || o.z - o.len / 2 > 1.5 || o.z + o.len / 2 < -1.5) continue;
+            var o = obs[i]; if (o.gone) continue;
             var b = hitBox(o);
+            if (b.z0 > 1.5 || b.z1 < -1.5) continue;
             if (px1 > b.x0 && px0 < b.x1 && top > b.y0 && R.y < b.y1 && pz1 > b.z0 && pz0 < b.z1) {
                 if (R.invuln > 0 || R.pw.balloon > 0) continue;
-                var front = (b.z1 - pz0) < R.speed * dt * 2 + 0.45;
+                var front = (b.z1 - pz0) < (R.speed + o.vz) * dt * 2 + 0.45;
                 var moving = Math.abs(R.x - LANES[R.lane]) > 0.25;
-                if (!front && moving && o.type === 'block') {         // seitlich angestoßen → zurückprallen
+                if (!front && moving && DODGE[o.type]) {         // seitlich angestoßen → zurückprallen
                     R.lane = R.prevLane; R.stats.stumbles++; W.shake(0.5); cb.onStumble && cb.onStumble();
                     continue;
                 }
                 if (R.pw.shield > 0) {
                     R.pw.shield = 0; R.invuln = 1.0; o.gone = true; o.g.visible = false; R.stats.shieldSaves++;
-                    W.burst(LANES[o.lane], 1.2, o.z, ['#a855f7', '#ffffff', '#ffd23f'], 30, 7); W.shake(0.6);
+                    W.burst(o.x, 1.2, o.z, ['#a855f7', '#ffffff', '#ffd23f'], 30, 7); W.shake(0.6);
                     cb.onShield && cb.onShield();
                     continue;
                 }
-                die(); return;
+                die(o.type); return;
             }
         }
-        // Taler
+        // Gold
         var mag = R.pw.magnet > 0, val = R.pw.x2 > 0 ? 2 : 1;
         for (var c = 0; c < coins.length; c++) {
             var k = coins[c]; if (!k.on) continue;
@@ -189,7 +201,7 @@
                 cb.onCoin && cb.onCoin(val);
             }
         }
-        // Power-ups
+        // Extras einsammeln
         for (var p = 0; p < powers.length; p++) {
             var pw = powers[p]; if (!pw.g.visible) continue;
             pw.g.userData.cube.rotation.y += dt * 3;
@@ -204,10 +216,26 @@
         }
         R.score = Math.floor(R.dist) + R.coins * 10;
     };
-    function moveWorld(dt) {
+    function moveWorld(dt, now) {
         var dz = W.speed * dt;
         for (var i = obs.length - 1; i >= 0; i--) {
-            var o = obs[i]; o.z += dz; o.g.position.z = o.z;
+            var o = obs[i];
+            o.z += dz + (R.dead ? 0 : o.vz * dt);
+            if (o.type === 'brumm' && !o.gone) {                     // hüpft nur in der Ferne die Spur
+                o.hopT -= dt;
+                if (o.hopT <= 0) {
+                    o.hopT = 0.9;
+                    if (o.z < -24) { o.hopFrom = o.lane; o.lane = o.lane === 1 ? pick([0, 2]) : 1; }
+                    o.hopPh = 0;
+                }
+                o.hopPh = Math.min(1, (o.hopPh || 0) + dt / 0.55);
+                o.hop = Math.sin(o.hopPh * Math.PI) * (o.z < -24 ? 1.6 : 0.5);
+                o.x += (LANES[o.lane] - o.x) * (1 - Math.exp(-dt * 8));
+                if (o.g.userData.body) o.g.userData.body.position.y = o.hop;
+            }
+            o.g.position.set(o.x, 0, o.z);
+            if (o.g.userData.anim) o.g.userData.anim(dt, now);
+            if (!o.passed && o.z - o.len / 2 > 1 && !R.dead) { o.passed = true; R.stats.passed[o.type] = (R.stats.passed[o.type] || 0) + 1; }
             if (o.z - o.len / 2 > 14) { W.freeObstacle(o.g); obs.splice(i, 1); }
         }
         for (var c = coins.length - 1; c >= 0; c--) { coins[c].z += dz; if (coins[c].z > 12) coins.splice(c, 1); }
@@ -216,15 +244,16 @@
             if (pw.z > 12) { W.freePower(pw.g); powers.splice(p, 1); }
         }
     }
-    function die() {
-        R.dead = true; R.deadT = 0; R.ended = false;
+    function die(type) {
+        R.dead = true; R.deadT = 0; R.ended = false; R.killer = type;
         W.shake(1.2);
-        W.burst(R.x, 1.4, -0.5, ['#ef4444', '#ffd23f', '#ffffff', '#60a5fa'], 40, 8);
-        cb.onCrash && cb.onCrash();
+        W.burst(R.x, 1.4, -0.5, type === 'lava' ? ['#ff5a1f', '#ffb31a', '#fff1a8'] : ['#ef4444', '#ffd23f', '#ffffff', '#60a5fa'], 40, 8);
+        cb.onCrash && cb.onCrash(type);
     }
     function result() {
-        return { score: R.score, dist: Math.floor(R.dist), coins: R.coins, time: R.t, stats: R.stats };
+        return { score: R.score, dist: Math.floor(R.dist), coins: R.coins, time: R.t, stats: R.stats, killer: R.killer };
     }
+    R.result = result;
     R._obs = function () { return obs; };
     R.pause = function (on) { R.paused = on; W.speed = on ? 0 : (R.on && !R.dead ? R.speed : 0); };
 })(window);

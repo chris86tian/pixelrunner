@@ -1,5 +1,5 @@
 #!/bin/bash
-# Baut NoppenSprint-FireTV.apk ohne Gradle (aapt2 + javac + d8 + apksigner).
+# Baut PixelRunner-FireTV.apk ohne Gradle (aapt2 + javac + d8 + apksigner).
 # Aufruf: ./build_apk.sh [--install]   (FIRETV=ip:5555 optional)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -12,7 +12,7 @@ JAR=$SDK/platforms/android-34/android.jar
 FIRETV=${FIRETV:-}
 OUT=build
 KS=$OUT/release.keystore
-APK=NoppenSprint-FireTV.apk
+APK=PixelRunner-FireTV.apk
 
 mkdir -p "$OUT"
 # Signatur-Schlüssel (lokal, nie ins Repo)

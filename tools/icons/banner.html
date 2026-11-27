@@ -1,22 +1,13 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
-<link rel="stylesheet" href="../../game/fredoka.css">
-<style>
-html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; font-family: Fredoka, sans-serif; }
-svg { position: absolute; inset: 0; width: 1280px; height: 720px; }
-.t { position: absolute; left: 60px; top: 120px; }
-.logo { font-size: 150px; font-weight: 700; line-height: 1.0; }
-.lt { display: inline-block; text-shadow: 7px 0 0 #15151f, -7px 0 0 #15151f, 0 7px 0 #15151f, 0 -7px 0 #15151f, 5px 5px 0 #15151f, -5px 5px 0 #15151f, 5px -5px 0 #15151f, -5px -5px 0 #15151f, 0 16px 0 rgba(0,0,0,.3); }
-.lt:nth-child(odd) { transform: rotate(-4deg); } .lt:nth-child(even) { transform: rotate(3deg); }
-.k1 .lt { color: #fff; } .k2 .lt { color: #ffd23f; }
-</style>
-</head><body>
-<script src="art.js"></script>
-<script>
-document.body.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">' + DEFS +
-  '<rect width="1280" height="720" fill="url(#sky)"/><rect y="330" width="1280" height="390" fill="#5cc84a"/>' +
-  track(960, 330, 720, 120, 760) + coin(800, 220, 34) + coin(1150, 180, 30) + coin(1100, 300, 22) + runner(960, 480, 2.1, '#22d3ee') + '</svg>');
-function word(w, c) { return '<span class="' + c + '">' + w.split('').map(function (x) { return '<span class="lt">' + x + '</span>'; }).join('') + '</span>'; }
-document.body.insertAdjacentHTML('beforeend', '<div class="t"><div class="logo">' + word('NOPPEN', 'k1') + '<br>' + word('SPRINT', 'k2') + '</div></div>');
-</script>
+<link rel="stylesheet" href="../../game/pixelify.css">
+<style>html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; font-family: Pixelify, monospace; }
+canvas { position: absolute; inset: 0; width: 1280px; height: 720px; image-rendering: pixelated; }
+.t { position: absolute; left: 50px; top: 70px; font-size: 150px; font-weight: 700; line-height: 1.0; }
+.t span { display: block; text-shadow: 8px 0 0 #15151f, -8px 0 0 #15151f, 0 8px 0 #15151f, 0 -8px 0 #15151f, 8px 8px 0 #15151f, -8px 8px 0 #15151f, 8px -8px 0 #15151f, -8px -8px 0 #15151f, 0 18px 0 rgba(0,0,0,.3); }
+.a { color: #fff; } .b { color: #ffd23f; }</style>
+</head><body><canvas id="c" width="160" height="90"></canvas>
+<div class="t"><span class="a">PIXEL</span><span class="b">RUNNER</span></div>
+<script src="pixart.js"></script>
+<script>drawScene(document.getElementById('c'), 160, 90, 120, 84, 1.7);</script>
 </body></html>
