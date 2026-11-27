@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; } svg { display: block; width: 100vw; height: 100vh; }</style>
+</head><body>
+<script src="art.js"></script>
+<script>
+document.body.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">' + DEFS +
+  '<clipPath id="c"><rect x="8" y="8" width="496" height="496" rx="112"/></clipPath><g clip-path="url(#c)">' +
+  '<rect width="512" height="512" fill="url(#sky)"/><rect y="250" width="512" height="262" fill="#5cc84a"/>' +
+  track(256, 250, 512, 90, 470) + coin(150, 150, 30) + coin(372, 120, 26) + runner(260, 330, 1.55, '#22d3ee') + '</g>' +
+  '<rect x="8" y="8" width="496" height="496" rx="112" fill="none" stroke="#15151f" stroke-width="12"/></svg>');
+</script>
+</body></html>
